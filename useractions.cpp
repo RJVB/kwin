@@ -289,6 +289,18 @@ void UserActionsMenu::init()
     m_noBorderOperation->setData(Options::NoBorderOp);
 
     advancedMenu->addSeparator();
+    m_toggleCompositor = advancedMenu->addAction(i18n("Toggle Compositing"));
+    setShortcut(m_toggleCompositor, QStringLiteral("Suspend Compositing"));
+    m_toggleCompositor->setCheckable(true);
+    m_toggleCompositor->setChecked(Compositor::compositing());
+    connect(m_toggleCompositor, &QAction::triggered, this,
+                [this]() {
+                    Compositor::self()->toggleCompositing();
+                    m_toggleCompositor->setChecked(Compositor::compositing());
+                }
+    );
+
+    advancedMenu->addSeparator();
 
     m_shortcutOperation = advancedMenu->addAction(i18n("Set Window Short&cut..."));
     m_shortcutOperation->setIcon(QIcon::fromTheme(QStringLiteral("configure-shortcuts")));

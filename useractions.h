@@ -237,6 +237,8 @@ private:
     QPointer<AbstractClient> m_client;
     QAction *m_rulesOperation = nullptr;
     QAction *m_applicationRulesOperation = nullptr;
+
+    QAction *m_toggleCompositor = nullptr;
 };
 
 class ShortcutDialog

@@ -1578,9 +1578,12 @@ Options::MouseCommand AbstractClient::getWheelCommand(Qt::Orientation orientatio
     if (orientation != Qt::Vertical) {
         return Options::MouseNothing;
     }
-    if (!isActive()) {
+    const auto cmd = options->commandWindowWheel();
+    if (!isActive()
+        || (cmd == Options::MouseActivateRaiseAndPassClick
+            && this != workspace()->topClientOnDesktop(desktop(), screen()))) {
         *handled = true;
-        return options->commandWindowWheel();
+        return cmd;
     }
     return Options::MouseNothing;
 }

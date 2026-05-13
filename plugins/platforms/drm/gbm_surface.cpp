@@ -19,6 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 *********************************************************************/
 #include "gbm_surface.h"
 
+#include <sys/types.h>
 #include <gbm.h>
 
 namespace KWin

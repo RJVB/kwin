@@ -38,6 +38,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QWidget>
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(LookingGlassEffectConfigFactory,
                            "lookingglass_config.json",
                            registerPlugin<KWin::LookingGlassEffectConfig>();)
@@ -61,7 +63,11 @@ LookingGlassEffectConfig::LookingGlassEffectConfig(QWidget* parent, const QVaria
 
     LookingGlassConfig::instance(KWIN_CONFIG);
     addConfig(LookingGlassConfig::self(), m_ui);
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->editor, &KShortcutsEditor::keyChange, this, &LookingGlassEffectConfig::markAsChanged);
+#else
+    connect(m_ui->editor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
 
     // Shortcut config. The shortcut belongs to the component "kwin"!
     m_actionCollection = new KActionCollection(this, QStringLiteral("kwin"));

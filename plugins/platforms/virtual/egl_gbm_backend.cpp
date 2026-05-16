@@ -34,6 +34,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define EGL_PLATFORM_SURFACELESS_MESA 0x31DD
 #endif
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+#   define sizeInBytes()   byteCount()
+#endif
+
 namespace KWin
 {
 

@@ -45,6 +45,8 @@
 #include "kwinoptions_settings.h"
 #include <KConfigDialogManager>
 
+#include <kconfigwidgets_version.h>
+
 #define  CLICK_TO_FOCUS                 0
 #define  CLICK_TO_FOCUS_MOUSE_PRECEDENT 1
 #define  FOCUS_FOLLOWS_MOUSE            2
@@ -122,7 +124,9 @@ void KFocusConfig::focusPolicyChanged()
     emit unmanagedWidgetStateChanged(changed);
 
     const bool isDefault = focusPolicy == CLICK_TO_FOCUS;
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
     unmanagedWidgetDefaultState(isDefault);
+#endif
     emit unmanagedWidgetDefaulted(isDefault);
 
     // the auto raise related widgets are: autoRaise

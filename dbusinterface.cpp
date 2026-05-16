@@ -239,7 +239,11 @@ QVariantMap DBusInterface::queryWindowInfo()
 
 QVariantMap DBusInterface::getWindowInfo(const QString &uuid)
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+    const auto id = QUuid(uuid);
+#else
     const auto id = QUuid::fromString(uuid);
+#endif
     const auto client = workspace()->findAbstractClient([&id] (const AbstractClient *c) { return c->internalId() == id; });
     if (client) {
         return clientToVariantMap(client);

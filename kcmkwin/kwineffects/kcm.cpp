@@ -113,10 +113,14 @@ void DesktopEffectsKCM::configure(const QString &pluginId, QQuickItem *context)
     m_model->requestConfigure(index, transientParent);
 }
 
+#include <kdeclarative_version.h>
+
 void DesktopEffectsKCM::updateNeedsSave()
 {
     setNeedsSave(m_model->needsSave());
+#if KDECLARATIVE_VERSION >= QT_VERSION_CHECK(5, 70, 0)
     setRepresentsDefaults(m_model->isDefaults());
+#endif
 }
 
 } // namespace KWin

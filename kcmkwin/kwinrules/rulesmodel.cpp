@@ -82,7 +82,11 @@ int RulesModel::rowCount(const QModelIndex &parent) const
 
 QVariant RulesModel::data(const QModelIndex &index, int role) const
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
     if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+#else
+    if (!index.isValid() || !index.parent().isValid()) {
+#endif
         return QVariant();
     }
 
@@ -123,7 +127,11 @@ QVariant RulesModel::data(const QModelIndex &index, int role) const
 
 bool RulesModel::setData(const QModelIndex &index, const QVariant &value, int role)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
     if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+#else
+    if (!index.isValid() || !index.parent().isValid()) {
+#endif
         return false;
     }
 

@@ -35,6 +35,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(ZoomEffectConfigFactory,
                            "zoom_config.json",
                            registerPlugin<KWin::ZoomEffectConfig>();)
@@ -58,7 +60,11 @@ ZoomEffectConfig::ZoomEffectConfig(QWidget* parent, const QVariantList& args) :
 
     addConfig(ZoomConfig::self(), m_ui);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->editor, &KShortcutsEditor::keyChange, this, &ZoomEffectConfig::markAsChanged);
+#else
+    connect(m_ui->editor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
 
     // Shortcut config. The shortcut belongs to the component "kwin"!
     KActionCollection *actionCollection = new KActionCollection(this, QStringLiteral("kwin"));

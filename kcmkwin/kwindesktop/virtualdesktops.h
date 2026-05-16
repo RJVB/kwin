@@ -19,7 +19,17 @@
 #ifndef VIRTUALDESKTOPS_H
 #define VIRTUALDESKTOPS_H
 
-#include <KQuickAddons/ManagedConfigModule>
+#include <qglobal.h>
+#include <kdeclarative_version.h>
+
+#if KDECLARATIVE_VERSION >= QT_VERSION_CHECK(5, 70, 0)
+#   include <KQuickAddons/SharedConfigModule>
+#else
+#   include <KQuickAddons/ConfigModule>
+    namespace KQuickAddons {
+        using ManagedConfigModule = ConfigModule;
+    }
+#endif
 #include <KSharedConfig>
 
 class VirtualDesktopsSettings;
@@ -38,6 +48,7 @@ class VirtualDesktops : public KQuickAddons::ManagedConfigModule
     Q_PROPERTY(QAbstractItemModel *animationsModel READ animationsModel CONSTANT)
     Q_PROPERTY(VirtualDesktopsSettings *virtualDesktopsSettings READ virtualDesktopsSettings CONSTANT)
 
+    using ManagedConfigModule = ConfigModule;
 public:
     explicit VirtualDesktops(QObject *parent = nullptr, const QVariantList &list = QVariantList());
     ~VirtualDesktops() override;
@@ -48,8 +59,13 @@ public:
 
     VirtualDesktopsSettings *virtualDesktopsSettings() const;
 
+#if KDECLARATIVE_VERSION >= QT_VERSION_CHECK(5, 70, 0)
     bool isDefaults() const override;
     bool isSaveNeeded() const override;
+#else
+    bool isDefaults() const;
+    bool isSaveNeeded() const;
+#endif
 
 public Q_SLOTS:
     void load() override;

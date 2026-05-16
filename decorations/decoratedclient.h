@@ -27,6 +27,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QObject>
 #include <QTimer>
 
+#include <kdecoration2_version.h>
+
 namespace KWin
 {
 
@@ -66,7 +68,11 @@ public:
     QPalette palette() const override;
     QColor color(KDecoration2::ColorGroup group, KDecoration2::ColorRole role) const override;
     bool providesContextHelp() const override;
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
     QSize size() const override;
+#else
+    QSize size() const;
+#endif
     int width() const override;
     WId windowId() const override;
 
@@ -101,6 +107,11 @@ public:
     }
 
     void signalShadeChange();
+
+#if KDECORATION2_VERSION < QT_VERSION_CHECK(5, 18, 0)
+Q_SIGNALS:
+    void sizeChanged(QSize&);
+#endif
 
 private Q_SLOTS:
     void delayedRequestToggleMaximization(Options::WindowOperation operation);

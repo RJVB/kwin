@@ -48,6 +48,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <linux/input.h>
 #include <X11/Xlib-xcb.h>
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+#   define sizeInBytes()   byteCount()
+#endif
+
 namespace KWin
 {
 

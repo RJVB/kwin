@@ -53,4 +53,4 @@ kcoreaddons_desktop_to_json(kcm_kwinrules "kcm_kwinrules.desktop" SERVICE_TYPES 
 
 install(TARGETS kcm_kwinrules DESTINATION ${PLUGIN_INSTALL_DIR}/kcms)
 install(FILES kcm_kwinrules.desktop DESTINATION ${SERVICES_INSTALL_DIR})
-kpackage_install_package(package kcm_kwinrules kcms)
+# kpackage_install_package(package kcm_kwinrules kcms)

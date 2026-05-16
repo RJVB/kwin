@@ -326,7 +326,12 @@ void Decoration::init()
     } else {
         m_view = new KWin::EffectQuickView(this, KWin::EffectQuickView::ExportMode::Image);
         m_item->setParentItem(m_view->contentItem());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
         auto updateSize = [this]() { m_item->setSize(m_view->contentItem()->size()); };
+#else
+        const QSizeF size(m_view->contentItem()->width(), m_view->contentItem()->height());
+        auto updateSize = [size, this]() { m_item->setSize(size); };
+#endif
         updateSize();
         connect(m_view->contentItem(), &QQuickItem::widthChanged, m_item, updateSize);
         connect(m_view->contentItem(), &QQuickItem::heightChanged, m_item, updateSize);

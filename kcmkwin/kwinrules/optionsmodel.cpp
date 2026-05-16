@@ -47,7 +47,11 @@ int OptionsModel::rowCount(const QModelIndex &parent) const
 
 QVariant OptionsModel::data(const QModelIndex &index, int role) const
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
     if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+#else
+    if (!index.isValid() || !index.parent().isValid()) {
+#endif
         return QVariant();
     }
 

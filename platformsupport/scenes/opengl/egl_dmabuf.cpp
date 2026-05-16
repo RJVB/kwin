@@ -73,6 +73,14 @@ eglQueryDmaBufModifiersEXT_func eglQueryDmaBufModifiersEXT = nullptr;
 #define EGL_DMA_BUF_PLANE3_MODIFIER_HI_EXT        0x344A
 #endif // EGL_EXT_image_dma_buf_import_modifiers
 
+// (also) taken from EGL/eglext.h
+#ifndef EGL_WL_bind_wayland_display
+#define EGL_TEXTURE_Y_U_V_WL              0x31D7
+#define EGL_TEXTURE_Y_UV_WL               0x31D8
+#define EGL_TEXTURE_Y_XUXV_WL             0x31D9
+#define EGL_TEXTURE_EXTERNAL_WL           0x31DA
+#endif
+
 struct YuvPlane
 {
     int widthDivisor;

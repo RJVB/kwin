@@ -21,6 +21,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "x11windowed_backend.h"
 #include "screens.h"
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+#   define sizeInBytes()   byteCount()
+#endif
+
 namespace KWin
 {
 X11WindowedQPainterBackend::X11WindowedQPainterBackend(X11WindowedBackend *backend)

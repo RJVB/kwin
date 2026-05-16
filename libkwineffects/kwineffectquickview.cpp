@@ -230,8 +230,18 @@ void EffectQuickView::forwardMouseEvent(QEvent *e)
     {
         QWheelEvent *we = static_cast<QWheelEvent *>(e);
         const QPointF widgetPos = d->m_view->mapFromGlobal(we->pos());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)
+        // QWheelEvent(const QPointF&, const QPointF&, QPoint, QPoint, Qt::MouseButtons, Qt::KeyboardModifiers, Qt::ScrollPhase, bool);
         QWheelEvent cloneEvent(widgetPos, we->globalPosF(), we->pixelDelta(), we->angleDelta(), we->buttons(),
                                we->modifiers(), we->phase(), we->inverted());
+#else
+        // QWheelEvent(const QPointF&, const QPointF&, QPoint, QPoint, int qt4Delta, Qt::Orientation qt4Orientation,
+        //     Qt::MouseButtons, Qt::KeyboardModifiers, Qt::ScrollPhase, Qt::MouseEventSource, bool)
+        int qt4Delta = we->angleDelta().x() != 0 ? we->angleDelta().x() : we->angleDelta().y();
+        Qt::Orientation qt4Orientation = (we->angleDelta().x() != 0) ? Qt::Horizontal : Qt::Vertical;
+        QWheelEvent cloneEvent(widgetPos, we->globalPosF(), we->pixelDelta(), we->angleDelta(), qt4Delta, qt4Orientation,
+                               we->buttons(), we->modifiers(), we->phase(), Qt::MouseEventNotSynthesized, we->inverted());
+#endif
         QCoreApplication::sendEvent(d->m_view, &cloneEvent);
         e->setAccepted(cloneEvent.isAccepted());
         return;
@@ -371,7 +381,12 @@ void EffectQuickScene::setSource(const QUrl &source)
     }
     item->setParentItem(contentItem());
 
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
     auto updateSize = [item, this]() { item->setSize(contentItem()->size()); };
+#else
+    const QSizeF size(contentItem()->width(), contentItem()->height());
+    auto updateSize = [item, size, this]() { item->setSize(size); };
+#endif
     updateSize();
     connect(contentItem(), &QQuickItem::widthChanged, item, updateSize);
     connect(contentItem(), &QQuickItem::heightChanged, item, updateSize);

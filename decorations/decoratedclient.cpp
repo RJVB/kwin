@@ -67,7 +67,11 @@ DecoratedClientImpl::DecoratedClientImpl(AbstractClient *client, KDecoration2::D
             if (oldSize.height() != m_clientSize.height()) {
                 emit decoratedClient->heightChanged(m_clientSize.height());
             }
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
             emit decoratedClient->sizeChanged(m_clientSize);
+#else
+            emit sizeChanged(m_clientSize);
+#endif
         }
     );
     connect(client, &AbstractClient::desktopChanged, this,

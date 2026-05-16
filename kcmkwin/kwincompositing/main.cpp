@@ -35,6 +35,8 @@
 
 #include "kwincompositing_setting.h"
 
+#include <kconfigwidgets_version.h>
+
 static bool isRunningPlasma()
 {
     return qgetenv("XDG_CURRENT_DESKTOP") == "KDE";
@@ -227,7 +229,9 @@ void KWinCompositingKCM::updateUnmanagedItemStatus()
     if (!inPlasma) {
         defaulted &= animationDuration == m_settings->defaultAnimationDurationFactorValue();
     }
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
     unmanagedWidgetDefaultState(defaulted);
+#endif
 }
 
 void KWinCompositingKCM::load()

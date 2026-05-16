@@ -54,6 +54,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "kwinswitcheffectsettings.h"
 #include "kwinpluginssettings.h"
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY(KWinTabBoxConfigFactory, registerPlugin<KWin::KWinTabBoxConfig>();)
 
 namespace KWin
@@ -255,7 +257,9 @@ void KWinTabBoxConfig::updateUnmanagedState()
     isDefault &= updateUnmanagedIsDefault(m_primaryTabBoxUi, m_tabBoxConfig);
     isDefault &= updateUnmanagedIsDefault(m_alternativeTabBoxUi, m_tabBoxAlternativeConfig);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
     unmanagedWidgetDefaultState(isDefault);
+#endif
 }
 
 bool KWinTabBoxConfig::updateUnmanagedIsNeedSave(const KWinTabBoxConfigForm *form, const TabBoxSettings *config)

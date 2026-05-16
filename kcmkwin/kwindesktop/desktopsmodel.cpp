@@ -195,7 +195,12 @@ void DesktopsModel::createDesktop(const QString &name)
 
     beginInsertRows(QModelIndex(), m_desktops.count(), m_desktops.count());
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+    // I don't think the presence of braces makes a lot of difference here
+    const QString &dummyId = QUuid::createUuid().toString();
+#else
     const QString &dummyId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+#endif
 
     m_desktops.append(dummyId);
     m_names[dummyId] = name;

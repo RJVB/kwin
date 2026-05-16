@@ -66,7 +66,9 @@ Module::Module(QWidget *parent, const QVariantList &args) :
     });
 
     connect(ui->scriptSelector, &KPluginSelector::changed, this, qOverload<bool>(&KCModule::changed));
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
     connect(ui->scriptSelector, &KPluginSelector::defaulted, this, qOverload<bool>(&KCModule::defaulted));
+#endif
     connect(ui->importScriptButton, &QPushButton::clicked, this, &Module::importScript);
 
     updateListViewContents();

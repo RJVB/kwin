@@ -26,6 +26,8 @@
 #include <QObject>
 #include <QPalette>
 
+#include <kdecoration2_version.h>
+
 class QAbstractItemModel;
 
 namespace KDecoration2
@@ -64,7 +66,7 @@ class PreviewClient : public QObject, public ApplicationMenuEnabledDecoratedClie
     Q_PROPERTY(bool bordersBottomEdge READ bordersBottomEdge WRITE setBordersBottomEdge NOTIFY bordersBottomEdgeChanged)
 public:
     explicit PreviewClient(DecoratedClient *client, Decoration *decoration);
-    ~PreviewClient() override;
+    virtual ~PreviewClient();
 
     QString caption() const override;
     WId decorationId() const override;
@@ -90,7 +92,11 @@ public:
 
     int width() const override;
     int height() const override;
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
     QSize size() const override;
+#else
+    QSize size() const;
+#endif
     QPalette palette() const override;
     QColor color(ColorGroup group, ColorRole role) const override;
     Qt::Edges adjacentScreenEdges() const override;
@@ -111,7 +117,11 @@ public:
     void requestShowApplicationMenu(const QRect &rect, int actionId) override;
     void requestToggleOnAllDesktops() override;
 
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
     void showApplicationMenu(int actionId) override;
+#else
+    void showApplicationMenu(int actionId);
+#endif
 
     void setCaption(const QString &caption);
     void setActive(bool active);
@@ -170,6 +180,7 @@ Q_SIGNALS:
     void desktopChanged(int);
     void widthChanged(int);
     void heightChanged(int);
+    void sizeChanged(QSize&);
     void paletteChanged(const QPalette&);
     void bordersTopEdgeChanged(bool);
     void bordersLeftEdgeChanged(bool);

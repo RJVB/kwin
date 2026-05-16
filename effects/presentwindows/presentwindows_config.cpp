@@ -35,6 +35,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(PresentWindowsEffectConfigFactory,
                            "presentwindows_config.json",
                            registerPlugin<KWin::PresentWindowsEffectConfig>();)
@@ -83,7 +85,11 @@ PresentWindowsEffectConfig::PresentWindowsEffectConfig(QWidget* parent, const QV
 
     m_ui->shortcutEditor->addCollection(m_actionCollection);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->shortcutEditor, &KShortcutsEditor::keyChange, this, &PresentWindowsEffectConfig::markAsChanged);
+#else
+    connect(m_ui->shortcutEditor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
 
     PresentWindowsConfig::instance(KWIN_CONFIG);
     addConfig(PresentWindowsConfig::self(), m_ui);

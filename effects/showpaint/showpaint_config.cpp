@@ -29,6 +29,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QAction>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(ShowPaintEffectConfigFactory,
                            "showpaint_config.json",
                            registerPlugin<KWin::ShowPaintEffectConfig>();)
@@ -56,8 +58,13 @@ ShowPaintEffectConfig::ShowPaintEffectConfig(QWidget *parent, const QVariantList
 
     m_ui->shortcutsEditor->addCollection(actionCollection);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->shortcutsEditor, &KShortcutsEditor::keyChange,
             this, &ShowPaintEffectConfig::markAsChanged);
+#else
+    connect(m_ui->shortcutsEditor, &KShortcutsEditor::keyChange,
+            this, qOverload<>(&ShowPaintEffectConfig::changed));
+#endif
 
     load();
 }

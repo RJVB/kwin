@@ -25,6 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // dbus generated
 #include "screenlocker_interface.h"
 #include "kscreenlocker_interface.h"
+#include <kscreenlocker_version.h>
 
 namespace KWin
 {
@@ -81,7 +82,9 @@ void ScreenLockerWatcher::serviceOwnerChanged(const QString &serviceName, const 
         connect(m_interface, SIGNAL(ActiveChanged(bool)), SLOT(setLocked(bool)));
         QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(m_interface->GetActive(), this);
         connect(watcher, SIGNAL(finished(QDBusPendingCallWatcher*)), SLOT(activeQueried(QDBusPendingCallWatcher*)));
+#if KSCREENLOCKER_VERSION >= QT_VERSION_CHECK(5, 17, 0)
         connect(m_kdeInterface, &OrgKdeScreensaverInterface::AboutToLock, this, &ScreenLockerWatcher::aboutToLock);
+#endif
     }
 }
 

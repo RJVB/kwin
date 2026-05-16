@@ -69,6 +69,7 @@ PreviewClient::PreviewClient(DecoratedClient *c, Decoration *decoration)
     connect(this, &PreviewClient::maximizedVerticallyChanged,   c, &DecoratedClient::maximizedVerticallyChanged);
     connect(this, &PreviewClient::maximizedHorizontallyChanged, c, &DecoratedClient::maximizedHorizontallyChanged);
     connect(this, &PreviewClient::minimizableChanged,           c, &DecoratedClient::minimizeableChanged);
+//         connect(this, &PreviewClient::modalChanged, c, &DecoratedClient::modalChanged);
     connect(this, &PreviewClient::movableChanged,               c, &DecoratedClient::moveableChanged);
     connect(this, &PreviewClient::onAllDesktopsChanged,         c, &DecoratedClient::onAllDesktopsChanged);
     connect(this, &PreviewClient::resizableChanged,             c, &DecoratedClient::resizeableChanged);
@@ -78,8 +79,12 @@ PreviewClient::PreviewClient(DecoratedClient *c, Decoration *decoration)
     connect(this, &PreviewClient::onAllDesktopsChanged,         c, &DecoratedClient::onAllDesktopsChanged);
     connect(this, &PreviewClient::widthChanged,                 c, &DecoratedClient::widthChanged);
     connect(this, &PreviewClient::heightChanged,                c, &DecoratedClient::heightChanged);
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
+    connect(this, &PreviewClient::sizeChanged,                  c, &DecoratedClient::sizeChanged);
+#endif
     connect(this, &PreviewClient::iconChanged,                  c, &DecoratedClient::iconChanged);
     connect(this, &PreviewClient::paletteChanged,               c, &DecoratedClient::paletteChanged);
+//         connect(this, &PreviewClient::, c, &DecoratedClient::);
     connect(this, &PreviewClient::maximizedVerticallyChanged, this,
         [this]() {
             emit maximizedChanged(isMaximized());
@@ -111,11 +116,6 @@ PreviewClient::PreviewClient(DecoratedClient *c, Decoration *decoration)
     connect(this, &PreviewClient::bordersLeftEdgeChanged,   this, emitEdgesChanged);
     connect(this, &PreviewClient::bordersRightEdgeChanged,  this, emitEdgesChanged);
     connect(this, &PreviewClient::bordersBottomEdgeChanged, this, emitEdgesChanged);
-    auto emitSizeChanged = [c]() {
-        emit c->sizeChanged(c->size());
-    };
-    connect(this, &PreviewClient::widthChanged, this, emitSizeChanged);
-    connect(this, &PreviewClient::heightChanged, this, emitSizeChanged);
 
     qApp->installEventFilter(this);
 }
@@ -140,7 +140,8 @@ int PreviewClient::height() const
 
 QSize PreviewClient::size() const
 {
-    return QSize(m_width, m_height);
+    QSize size(m_width, m_height);
+    return size;
 }
 
 QString PreviewClient::caption() const
@@ -361,11 +362,12 @@ void PreviewClient::setBordersTopEdge(bool enabled)
 
 void PreviewClient::requestShowToolTip(const QString &text)
 {
-    Q_UNUSED(text);
+    qDebug() << "tooltip show requested with text:" << text;
 }
 
 void PreviewClient::requestHideToolTip()
 {
+    qDebug() << "tooltip hide requested";
 }
 
 void PreviewClient::requestClose()
@@ -375,6 +377,7 @@ void PreviewClient::requestClose()
 
 void PreviewClient::requestContextHelp()
 {
+    qDebug() << "context help requested";
 }
 
 void PreviewClient::requestToggleMaximization(Qt::MouseButtons buttons)
@@ -437,6 +440,7 @@ void PreviewClient::name(type variable) \
     if (m_##variable == variable) { \
         return; \
     } \
+    qDebug() << "Setting " << #variable << ":" << variable;\
     m_##variable = variable; \
     emit variable##Changed(m_##variable); \
 }

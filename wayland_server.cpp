@@ -404,6 +404,7 @@ bool WaylandServer::init(const QByteArray &socketName, InitializationFlags flags
         }
     );
 
+
     m_virtualDesktopManagement = m_display->createPlasmaVirtualDesktopManagement(m_display);
     m_virtualDesktopManagement->create();
     m_windowManagement->setPlasmaVirtualDesktopManagementInterface(m_virtualDesktopManagement);
@@ -517,6 +518,8 @@ void WaylandServer::initWorkspace()
     }
 }
 
+#include <kscreenlocker_version.h>
+
 void WaylandServer::initScreenLocker()
 {
     auto *screenLockerApp = ScreenLocker::KSldApp::self();
@@ -524,6 +527,7 @@ void WaylandServer::initScreenLocker()
     ScreenLocker::KSldApp::self()->setGreeterEnvironment(kwinApp()->processStartupEnvironment());
     ScreenLocker::KSldApp::self()->initialize();
 
+#if KSCREENLOCKER_VERSION >= QT_VERSION_CHECK(5, 17, 0)
     connect(ScreenLocker::KSldApp::self(), &ScreenLocker::KSldApp::aboutToLock, this,
         [this, screenLockerApp] () {
             if (m_screenLockerClientConnection) {
@@ -534,14 +538,17 @@ void WaylandServer::initScreenLocker()
             if (clientFd < 0) {
                 return;
             }
+#if KSCREENLOCKER_VERSION >= QT_VERSION_CHECK(5, 18, 0)
             ScreenLocker::KSldApp::self()->setWaylandFd(clientFd);
 
             for (auto *seat : m_display->seats()) {
                 connect(seat, &KWayland::Server::SeatInterface::timestampChanged,
                         screenLockerApp, &ScreenLocker::KSldApp::userActivity);
             }
+#endif
         }
     );
+#endif
 
     connect(ScreenLocker::KSldApp::self(), &ScreenLocker::KSldApp::unlocked, this,
         [this, screenLockerApp] () {
@@ -551,11 +558,13 @@ void WaylandServer::initScreenLocker()
                 m_screenLockerClientConnection = nullptr;
             }
 
+#if KSCREENLOCKER_VERSION >= QT_VERSION_CHECK(5, 18, 0)
             for (auto *seat : m_display->seats()) {
                 disconnect(seat, &KWayland::Server::SeatInterface::timestampChanged,
                            screenLockerApp, &ScreenLocker::KSldApp::userActivity);
             }
             ScreenLocker::KSldApp::self()->setWaylandFd(-1);
+#endif
         }
     );
 
@@ -777,7 +786,11 @@ quint32 WaylandServer::createWindowId(SurfaceInterface *surface)
 
 quint16 WaylandServer::createClientId(ClientConnection *c)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     const QSet<unsigned short> ids(m_clientIds.constBegin(), m_clientIds.constEnd());
+#else
+    auto ids = m_clientIds.values().toSet();
+#endif
     quint16 id = 1;
     if (!ids.isEmpty()) {
         for (quint16 i = ids.count() + 1; i >= 1 ; i--) {

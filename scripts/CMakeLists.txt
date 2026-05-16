@@ -1,5 +1,5 @@
 function(add_kwin_script name)
-    kpackage_install_package(${name} ${name} scripts kwin)
+#     kpackage_install_package(${name} ${name} scripts kwin)
 
     # Copy the script to the build directory so one can run tests without prior
     # make install. FIXME: use add_custom_command.

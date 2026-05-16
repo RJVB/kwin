@@ -45,7 +45,9 @@ Renderer::Renderer(DecoratedClientImpl *client)
     };
     connect(client->client(), &AbstractClient::screenScaleChanged, this, markImageSizesDirty);
     connect(client->decoration(), &KDecoration2::Decoration::bordersChanged, this, markImageSizesDirty);
+#if KDECORATION2_VERSION >= QT_VERSION_CHECK(5, 18, 0)
     connect(client->decoratedClient(), &KDecoration2::DecoratedClient::sizeChanged, this, markImageSizesDirty);
+#endif
 }
 
 Renderer::~Renderer() = default;

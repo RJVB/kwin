@@ -36,6 +36,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QWidget>
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(ThumbnailAsideEffectConfigFactory,
                            "thumbnailaside_config.json",
                            registerPlugin<KWin::ThumbnailAsideEffectConfig>();)
@@ -57,7 +59,11 @@ ThumbnailAsideEffectConfig::ThumbnailAsideEffectConfig(QWidget* parent, const QV
 
     layout->addWidget(m_ui);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->editor, &KShortcutsEditor::keyChange, this, &ThumbnailAsideEffectConfig::markAsChanged);
+#else
+    connect(m_ui->editor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
 
     ThumbnailAsideConfig::instance(KWIN_CONFIG);
     addConfig(ThumbnailAsideConfig::self(), this);

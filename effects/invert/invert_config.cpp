@@ -32,6 +32,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(InvertEffectConfigFactory,
                            "invert_config.json",
                            registerPlugin<KWin::InvertEffectConfig>();)
@@ -62,7 +64,11 @@ InvertEffectConfig::InvertEffectConfig(QWidget* parent, const QVariantList& args
 
     mShortcutEditor = new KShortcutsEditor(actionCollection, this,
                                            KShortcutsEditor::GlobalAction, KShortcutsEditor::LetterShortcutsDisallowed);
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(mShortcutEditor, &KShortcutsEditor::keyChange, this, &InvertEffectConfig::markAsChanged);
+#else
+    connect(mShortcutEditor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
     layout->addWidget(mShortcutEditor);
 
     load();

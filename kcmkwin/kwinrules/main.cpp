@@ -215,7 +215,11 @@ int main(int argc, char* argv[])
         parser.addOption(QCommandLineOption("whole-app", i18n("Whether the settings should affect all windows of the application.")));
         parser.process(app);
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+        uuid = QUuid(parser.value("uuid"));
+#else
         uuid = QUuid::fromString(parser.value("uuid"));
+#endif
         whole_app = parser.isSet("whole-app");
     }
 

@@ -46,12 +46,14 @@ VirtualDesktops::VirtualDesktops(QObject *parent, const QVariantList &args)
 
     setButtons(Apply | Default);
 
+#if KDECLARATIVE_VERSION >= QT_VERSION_CHECK(5, 70, 0)
     QObject::connect(m_desktopsModel, &KWin::DesktopsModel::userModifiedChanged,
         this, &VirtualDesktops::settingsChanged);
     connect(m_animationsModel, &AnimationsModel::enabledChanged,
         this, &VirtualDesktops::settingsChanged);
     connect(m_animationsModel, &AnimationsModel::currentIndexChanged,
         this, &VirtualDesktops::settingsChanged);
+#endif
 }
 
 VirtualDesktops::~VirtualDesktops()

@@ -36,6 +36,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QVBoxLayout>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(DesktopGridEffectConfigFactory,
                            "desktopgrid_config.json",
                            registerPlugin<KWin::DesktopGridEffectConfig>();)
@@ -87,9 +89,13 @@ DesktopGridEffectConfig::DesktopGridEffectConfig(QWidget* parent, const QVariant
     DesktopGridConfig::instance(KWIN_CONFIG);
     addConfig(DesktopGridConfig::self(), m_ui);
     connect(m_ui->kcfg_LayoutMode, qOverload<int>(&KComboBox::currentIndexChanged), this, &DesktopGridEffectConfig::layoutSelectionChanged);
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->desktopNameAlignmentCombo, qOverload<int>(&KComboBox::currentIndexChanged), this, &DesktopGridEffectConfig::markAsChanged);
     connect(m_ui->shortcutEditor, &KShortcutsEditor::keyChange, this, &DesktopGridEffectConfig::markAsChanged);
-
+#else
+    connect(m_ui->desktopNameAlignmentCombo, SIGNAL(currentIndexChanged()), this, SLOT(changed()));
+    connect(m_ui->shortcutEditor, SIGNAL(keyChange), this, SLOT(changed()));
+#endif
     load();
     layoutSelectionChanged();
 }

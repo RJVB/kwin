@@ -29,6 +29,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QTimer>
 
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+#   define sizeInBytes()   byteCount()
+#endif
+
 namespace KWin
 {
 namespace Decoration

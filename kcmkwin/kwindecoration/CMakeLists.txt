@@ -3,31 +3,39 @@ add_definitions(-DTRANSLATION_DOMAIN=\"kcm_kwindecoration\")
 
 add_subdirectory(declarative-plugin)
 
-set(kcmkwindecoration_SRCS
-    declarative-plugin/buttonsmodel.cpp
-    decorationmodel.cpp
+set(kcm_kwindecoration_PART_SRCS
     kcm.cpp
-    utils.cpp
+    decorationmodel.cpp
+    declarative-plugin/buttonsmodel.cpp
 )
 
-kconfig_add_kcfg_files(kcmkwindecoration_SRCS kwindecorationsettings.kcfgc GENERATE_MOC)
+ki18n_wrap_ui(kcm_kwindecoration_PART_SRCS
+    kcm.ui
+)
 
-add_library(kcm_kwindecoration MODULE ${kcmkwindecoration_SRCS})
-
+add_library(kcm_kwindecoration MODULE ${kcm_kwindecoration_PART_SRCS})
 target_link_libraries(kcm_kwindecoration
     KDecoration2::KDecoration
+    Qt5::DBus
+    Qt5::Quick
+    Qt5::QuickWidgets
+    Qt5::UiTools
+    KF5::Completion
+    KF5::ConfigWidgets
+    KF5::Declarative
     KF5::I18n
     KF5::NewStuff
-    KF5::QuickAddons
-    Qt5::Quick
+    KF5::WindowSystem
+    KF5::Service
 )
+install(TARGETS kcm_kwindecoration  DESTINATION ${PLUGIN_INSTALL_DIR} )
 
-kcoreaddons_desktop_to_json(kcm_kwindecoration "kwindecoration.desktop" SERVICE_TYPES kcmodule.desktop)
+########### install files ###############
 
-# This desktop file is installed only for retrocompatibility with sycoca
-install(FILES kwindecorationsettings.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
-install(FILES kwindecoration.desktop DESTINATION ${KDE_INSTALL_KSERVICES5DIR})
-install(FILES window-decorations.knsrc DESTINATION ${KDE_INSTALL_KNSRCDIR})
-install(TARGETS kcm_kwindecoration DESTINATION ${KDE_INSTALL_PLUGINDIR}/kcms)
-
-kpackage_install_package(package kcm_kwindecoration kcms)
+install( FILES kwindecoration.desktop  DESTINATION  ${SERVICES_INSTALL_DIR} )
+install( FILES
+    qml/main.qml
+    qml/Buttons.qml
+    qml/ButtonGroup.qml
+    qml/Previews.qml
+    DESTINATION ${DATA_INSTALL_DIR}/kwin/kcm_kwindecoration)

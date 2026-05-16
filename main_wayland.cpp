@@ -294,9 +294,13 @@ void ApplicationWayland::startSession()
             QProcess *p = new Process(this);
             p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
             p->setProcessEnvironment(processStartupEnvironment());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
             p->setProgram(program);
             p->setArguments(arguments);
             p->startDetached();
+#else
+            p->startDetached(program, arguments);
+#endif
             p->deleteLater();
         }
     }

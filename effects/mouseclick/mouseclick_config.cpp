@@ -34,6 +34,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QWidget>
 
+#include <kconfigwidgets_version.h>
+
 K_PLUGIN_FACTORY_WITH_JSON(MouseClickEffectConfigFactory,
                            "mouseclick_config.json",
                            registerPlugin<KWin::MouseClickEffectConfig>();)
@@ -54,7 +56,11 @@ MouseClickEffectConfig::MouseClickEffectConfig(QWidget* parent, const QVariantLi
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addWidget(m_ui);
 
+#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
     connect(m_ui->editor, &KShortcutsEditor::keyChange, this, &MouseClickEffectConfig::markAsChanged);
+#else
+    connect(m_ui->editor, SIGNAL(keyChange()), this, SLOT(changed()));
+#endif
 
     // Shortcut config. The shortcut belongs to the component "kwin"!
     m_actionCollection = new KActionCollection(this, QStringLiteral("kwin"));

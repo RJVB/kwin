@@ -22,6 +22,7 @@
 #include <KDecoration2/DecorationSettings>
 #include <KDecoration2/Decoration>
 // KDE
+#include <KPluginInfo>
 #include <KPluginLoader>
 #include <KPluginFactory>
 #include <KPluginTrader>
@@ -59,15 +60,14 @@ QVariant DecorationsModel::data(const QModelIndex &index, int role) const
     switch (role) {
     case Qt::DisplayRole:
         return d.visibleName;
-    case PluginNameRole:
+    case Qt::UserRole +4:
         return d.pluginName;
-    case ThemeNameRole:
+    case Qt::UserRole +5:
         return d.themeName;
-    case ConfigurationRole:
+    case Qt::UserRole +6:
         return d.configuration;
-    case RecommendedBorderSizeRole:
-        return Utils::borderSizeToString(d.recommendedBorderSize);
     }
+
     return QVariant();
 }
 
@@ -75,10 +75,9 @@ QHash< int, QByteArray > DecorationsModel::roleNames() const
 {
     QHash<int, QByteArray> roles({
         {Qt::DisplayRole, QByteArrayLiteral("display")},
-        {PluginNameRole, QByteArrayLiteral("plugin")},
-        {ThemeNameRole, QByteArrayLiteral("theme")},
-        {ConfigurationRole, QByteArrayLiteral("configureable")},
-        {RecommendedBorderSizeRole, QByteArrayLiteral("recommendedbordersize")}
+        {Qt::UserRole + 4, QByteArrayLiteral("plugin")},
+        {Qt::UserRole + 5, QByteArrayLiteral("theme")},
+        {Qt::UserRole +6, QByteArrayLiteral("configureable")}
     });
     return roles;
 }
@@ -99,15 +98,6 @@ static bool isConfigureable(const QVariantMap &decoSettingsMap)
         return false;
     }
     return it.value().toBool();
-}
-
-static KDecoration2::BorderSize recommendedBorderSize(const QVariantMap &decoSettingsMap)
-{
-    auto it = decoSettingsMap.find(QStringLiteral("recommendedBorderSize"));
-    if (it == decoSettingsMap.end()) {
-        return KDecoration2::BorderSize::Normal;
-    }
-    return Utils::stringToBorderSize(it.value().toString());
 }
 
 static QString themeListKeyword(const QVariantMap &decoSettingsMap)
@@ -140,12 +130,12 @@ void DecorationsModel::init()
             continue;
         }
         auto metadata = loader.metaData().value(QStringLiteral("MetaData")).toObject().value(s_pluginName);
-        Data data;
+        bool config = false;
         if (!metadata.isUndefined()) {
             const auto decoSettingsMap = metadata.toObject().toVariantMap();
             const QString &kns = findKNewStuff(decoSettingsMap);
-            if (!kns.isEmpty() && !m_knsProviders.contains(kns)) {
-                m_knsProviders.append(kns);
+            if (!kns.isEmpty()) {
+                m_knsProvides.insert(kns, info.name().isEmpty() ? info.pluginName() : info.name());
             }
             if (isThemeEngine(decoSettingsMap)) {
                 const QString keyword = themeListKeyword(decoSettingsMap);
@@ -176,12 +166,12 @@ void DecorationsModel::init()
                 // it's a theme engine, we don't want to show this entry
                 continue;
             }
-            data.configuration = isConfigureable(decoSettingsMap);
-            data.recommendedBorderSize = recommendedBorderSize(decoSettingsMap);
+            config = isConfigureable(decoSettingsMap);
         }
+        Data data;
         data.pluginName = info.pluginName();
         data.visibleName = info.name().isEmpty() ? info.pluginName() : info.name();
-        data.themeName = data.visibleName;
+        data.configuration = config;
 
         m_plugins.emplace_back(std::move(data));
     }

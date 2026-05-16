@@ -40,7 +40,12 @@ static bool s_loadingDesktopSettings = false;
 
 static QByteArray generateDesktopId()
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
+    // I don't think the presence of braces makes a lot of difference here
+    return QUuid::createUuid().toString().toUtf8();
+#else
     return QUuid::createUuid().toString(QUuid::WithoutBraces).toUtf8();
+#endif
 }
 
 VirtualDesktop::VirtualDesktop(QObject *parent)

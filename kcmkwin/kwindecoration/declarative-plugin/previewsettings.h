@@ -37,8 +37,8 @@ class BorderSizesModel : public QAbstractListModel
 {
     Q_OBJECT
 public:
-    explicit BorderSizesModel(QObject *parent = nullptr);
-    ~BorderSizesModel() override;
+    explicit BorderSizesModel(QObject *parent = 0);
+    virtual ~BorderSizesModel();
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
     QHash< int, QByteArray > roleNames() const override;
@@ -61,7 +61,8 @@ class PreviewSettings : public QObject, public DecorationSettingsPrivate
     Q_OBJECT
     Q_PROPERTY(bool onAllDesktopsAvailable READ isOnAllDesktopsAvailable WRITE setOnAllDesktopsAvailable NOTIFY onAllDesktopsAvailableChanged)
     Q_PROPERTY(bool alphaChannelSupported READ isAlphaChannelSupported WRITE setAlphaChannelSupported NOTIFY alphaChannelSupportedChanged)
-    Q_PROPERTY(bool closeOnDoubleClickOnMenu READ isCloseOnDoubleClickOnMenu WRITE setCloseOnDoubleClickOnMenu NOTIFY closeOnDoubleClickOnMenuChanged)
+//     Q_PROPERTY(bool closeOnDoubleClickOnMenu READ isCloseOnDoubleClickOnMenu WRITE setCloseOnDoubleClickOnMenu NOTIFY closeOnDoubleClickOnMenuChanged)
+    Q_PROPERTY(bool closeOnDoubleClickOnMenu READ closeOnDoubleClickOnMenu WRITE setCloseOnDoubleClickOnMenu NOTIFY closeOnDoubleClickOnMenuChanged)
     Q_PROPERTY(QAbstractItemModel *leftButtonsModel READ leftButtonsModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *rightButtonsModel READ rightButtonsModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *availableButtonsModel READ availableButtonsModel CONSTANT)
@@ -70,11 +71,14 @@ class PreviewSettings : public QObject, public DecorationSettingsPrivate
     Q_PROPERTY(QFont font READ font WRITE setFont NOTIFY fontChanged)
 public:
     explicit PreviewSettings(DecorationSettings *parent);
-    ~PreviewSettings() override;
+    virtual ~PreviewSettings();
     bool isAlphaChannelSupported() const override;
     bool isOnAllDesktopsAvailable() const override;
     bool isCloseOnDoubleClickOnMenu() const override {
         return m_closeOnDoubleClick;
+    }
+    bool closeOnDoubleClickOnMenu() const {
+        return isCloseOnDoubleClickOnMenu();
     }
     BorderSize borderSize() const override;
 
@@ -100,7 +104,7 @@ public:
     }
     void setBorderSizesIndex(int index);
 
-    QFont font() const override {
+    QFont font() const {
         return m_font;
     }
     void setFont(const QFont &font);
@@ -132,7 +136,7 @@ class Settings : public QObject
     Q_PROPERTY(int borderSizesIndex READ borderSizesIndex WRITE setBorderSizesIndex NOTIFY borderSizesIndexChanged)
 public:
     explicit Settings(QObject *parent = nullptr);
-    ~Settings() override;
+    virtual ~Settings();
 
     PreviewBridge *bridge() const;
     void setBridge(PreviewBridge *bridge);

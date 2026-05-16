@@ -31,19 +31,19 @@ class GLShader;
 
 /**
  * Inverts desktop's colors
- */
+ **/
 class InvertEffect
     : public Effect
 {
     Q_OBJECT
 public:
     InvertEffect();
-    ~InvertEffect() override;
+    ~InvertEffect();
 
-    void drawWindow(EffectWindow* w, int mask, const QRegion &region, WindowPaintData& data) override;
-    void paintEffectFrame(KWin::EffectFrame* frame, const QRegion &region, double opacity, double frameOpacity) override;
-    bool isActive() const override;
-    bool provides(Feature) override;
+    virtual void drawWindow(EffectWindow* w, int mask, QRegion region, WindowPaintData& data);
+    virtual void paintEffectFrame(KWin::EffectFrame* frame, QRegion region, double opacity, double frameOpacity);
+    virtual bool isActive() const;
+    virtual bool provides(Feature);
 
     int requestedEffectChainPosition() const override;
 

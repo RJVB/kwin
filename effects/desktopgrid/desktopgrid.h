@@ -25,13 +25,34 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <kwineffects.h>
 #include <QObject>
 #include <QTimeLine>
-
-#include "kwineffectquickview.h"
+#include <QQuickView>
 
 namespace KWin
 {
 
 class PresentWindowsEffectProxy;
+
+class DesktopButtonsView : public QQuickView
+{
+    Q_OBJECT
+public:
+    explicit DesktopButtonsView(QWindow *parent = 0);
+    void windowInputMouseEvent(QMouseEvent* e);
+    void setAddDesktopEnabled(bool enable);
+    void setRemoveDesktopEnabled(bool enable);
+    bool isVisible() const;
+    void show();
+    void hide();
+public:
+    EffectWindow *effectWindow;
+Q_SIGNALS:
+    void addDesktop();
+    void removeDesktop();
+private:
+    bool m_visible;
+    QPoint m_pos;
+    bool m_posIsValid;
+};
 
 class DesktopGridEffect
     : public Effect
@@ -46,17 +67,17 @@ class DesktopGridEffect
     // TODO: electric borders
 public:
     DesktopGridEffect();
-    ~DesktopGridEffect() override;
-    void reconfigure(ReconfigureFlags) override;
-    void prePaintScreen(ScreenPrePaintData& data, int time) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData& data) override;
-    void postPaintScreen() override;
-    void prePaintWindow(EffectWindow* w, WindowPrePaintData& data, int time) override;
-    void paintWindow(EffectWindow* w, int mask, QRegion region, WindowPaintData& data) override;
-    void windowInputMouseEvent(QEvent* e) override;
-    void grabbedKeyboardEvent(QKeyEvent* e) override;
-    bool borderActivated(ElectricBorder border) override;
-    bool isActive() const override;
+    ~DesktopGridEffect();
+    virtual void reconfigure(ReconfigureFlags);
+    virtual void prePaintScreen(ScreenPrePaintData& data, int time);
+    virtual void paintScreen(int mask, QRegion region, ScreenPaintData& data);
+    virtual void postPaintScreen();
+    virtual void prePaintWindow(EffectWindow* w, WindowPrePaintData& data, int time);
+    virtual void paintWindow(EffectWindow* w, int mask, QRegion region, WindowPaintData& data);
+    virtual void windowInputMouseEvent(QEvent* e);
+    virtual void grabbedKeyboardEvent(QKeyEvent* e);
+    virtual bool borderActivated(ElectricBorder border);
+    virtual bool isActive() const;
 
     int requestedEffectChainPosition() const override {
         return 50;
@@ -94,11 +115,11 @@ private Q_SLOTS:
     void slotWindowClosed(KWin::EffectWindow *w);
     void slotWindowDeleted(KWin::EffectWindow *w);
     void slotNumberDesktopsChanged(uint old);
-    void slotWindowFrameGeometryChanged(KWin::EffectWindow *w, const QRect &old);
+    void slotWindowGeometryShapeChanged(KWin::EffectWindow *w, const QRect &old);
 
 private:
     QPointF scalePos(const QPoint& pos, int desktop, int screen = -1) const;
-    QPoint unscalePos(const QPoint& pos, int* desktop = nullptr) const;
+    QPoint unscalePos(const QPoint& pos, int* desktop = NULL) const;
     int posToDesktop(const QPoint& pos) const;
     EffectWindow* windowAt(QPoint pos) const;
     void setCurrentDesktop(int desktop);
@@ -161,7 +182,7 @@ private:
     QRect m_windowMoveGeometry;
     QPoint m_windowMoveStartPoint;
 
-    QVector<EffectQuickScene*> m_desktopButtons;
+    QVector<DesktopButtonsView*> m_desktopButtonsViews;
 
     QAction *m_activateAction;
 

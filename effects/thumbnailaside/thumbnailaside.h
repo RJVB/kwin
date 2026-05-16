@@ -30,7 +30,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <kwineffects.h>
 
-#include <QHash>
+#include <qhash.h>
 
 namespace KWin
 {
@@ -45,9 +45,9 @@ class ThumbnailAsideEffect
     Q_PROPERTY(int screen READ configuredScreen)
 public:
     ThumbnailAsideEffect();
-    void reconfigure(ReconfigureFlags) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData& data) override;
-    void paintWindow(EffectWindow *w, int mask, QRegion region, WindowPaintData &data) override;
+    virtual void reconfigure(ReconfigureFlags);
+    virtual void paintScreen(int mask, QRegion region, ScreenPaintData& data);
+    virtual void paintWindow(EffectWindow *w, int mask, QRegion region, WindowPaintData &data);
 
     // for properties
     int configuredMaxWidth() const {
@@ -65,9 +65,9 @@ public:
 private Q_SLOTS:
     void toggleCurrentThumbnail();
     void slotWindowClosed(KWin::EffectWindow *w);
-    void slotWindowFrameGeometryChanged(KWin::EffectWindow *w, const QRect &old);
+    void slotWindowGeometryShapeChanged(KWin::EffectWindow *w, const QRect &old);
     void slotWindowDamaged(KWin::EffectWindow* w, const QRect& damage);
-    bool isActive() const override;
+    virtual bool isActive() const;
     void repaintAll();
 private:
     void addThumbnail(EffectWindow* w);

@@ -38,10 +38,10 @@ class MouseMarkEffect
     Q_PROPERTY(QColor color READ configuredColor)
 public:
     MouseMarkEffect();
-    ~MouseMarkEffect() override;
-    void reconfigure(ReconfigureFlags) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData& data) override;
-    bool isActive() const override;
+    ~MouseMarkEffect();
+    virtual void reconfigure(ReconfigureFlags);
+    virtual void paintScreen(int mask, QRegion region, ScreenPaintData& data);
+    virtual bool isActive() const;
 
     // for properties
     int configuredWidth() const {

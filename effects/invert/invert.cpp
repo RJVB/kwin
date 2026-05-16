@@ -37,7 +37,7 @@ namespace KWin
 InvertEffect::InvertEffect()
     :   m_inited(false),
         m_valid(true),
-        m_shader(nullptr),
+        m_shader(NULL),
         m_allWindows(false)
 {
     QAction* a = new QAction(this);
@@ -46,7 +46,7 @@ InvertEffect::InvertEffect()
     KGlobalAccel::self()->setDefaultShortcut(a, QList<QKeySequence>() << Qt::CTRL + Qt::META + Qt::Key_I);
     KGlobalAccel::self()->setShortcut(a, QList<QKeySequence>() << Qt::CTRL + Qt::META + Qt::Key_I);
     effects->registerGlobalShortcut(Qt::CTRL + Qt::META + Qt::Key_I, a);
-    connect(a, &QAction::triggered, this, &InvertEffect::toggleScreenInversion);
+    connect(a, SIGNAL(triggered(bool)), this, SLOT(toggleScreenInversion()));
 
     QAction* b = new QAction(this);
     b->setObjectName(QStringLiteral("InvertWindow"));
@@ -54,9 +54,9 @@ InvertEffect::InvertEffect()
     KGlobalAccel::self()->setDefaultShortcut(b, QList<QKeySequence>() << Qt::CTRL + Qt::META + Qt::Key_U);
     KGlobalAccel::self()->setShortcut(b, QList<QKeySequence>() << Qt::CTRL + Qt::META + Qt::Key_U);
     effects->registerGlobalShortcut(Qt::CTRL + Qt::META + Qt::Key_U, b);
-    connect(b, &QAction::triggered, this, &InvertEffect::toggleWindow);
+    connect(b, SIGNAL(triggered(bool)), this, SLOT(toggleWindow()));
 
-    connect(effects, &EffectsHandler::windowClosed, this, &InvertEffect::slotWindowClosed);
+    connect(effects, SIGNAL(windowClosed(KWin::EffectWindow*)), this, SLOT(slotWindowClosed(KWin::EffectWindow*)));
 }
 
 InvertEffect::~InvertEffect()
@@ -82,7 +82,7 @@ bool InvertEffect::loadData()
     return true;
 }
 
-void InvertEffect::drawWindow(EffectWindow* w, int mask, const QRegion &region, WindowPaintData& data)
+void InvertEffect::drawWindow(EffectWindow* w, int mask, QRegion region, WindowPaintData& data)
 {
     // Load if we haven't already
     if (m_valid && !m_inited)
@@ -103,7 +103,7 @@ void InvertEffect::drawWindow(EffectWindow* w, int mask, const QRegion &region, 
     }
 }
 
-void InvertEffect::paintEffectFrame(KWin::EffectFrame* frame, const QRegion &region, double opacity, double frameOpacity)
+void InvertEffect::paintEffectFrame(KWin::EffectFrame* frame, QRegion region, double opacity, double frameOpacity)
 {
     if (m_valid && m_allWindows) {
         frame->setShader(m_shader);

@@ -32,13 +32,13 @@ class InvertEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit InvertEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~InvertEffectConfig() override;
+    explicit InvertEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~InvertEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
-    void load() override;
-    void defaults() override;
+    virtual void save();
+    virtual void load();
+    virtual void defaults();
 
 private:
     KShortcutsEditor* mShortcutEditor;

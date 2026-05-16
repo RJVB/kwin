@@ -34,18 +34,18 @@ class ZoomEffectConfigForm : public QWidget, public Ui::ZoomEffectConfigForm
 {
     Q_OBJECT
 public:
-    explicit ZoomEffectConfigForm(QWidget* parent = nullptr);
+    explicit ZoomEffectConfigForm(QWidget* parent = 0);
 };
 
 class ZoomEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit ZoomEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~ZoomEffectConfig() override;
+    explicit ZoomEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    virtual ~ZoomEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
+    virtual void save();
 
 private:
     ZoomEffectConfigForm* m_ui;

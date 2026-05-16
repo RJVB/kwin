@@ -3,7 +3,7 @@
  This file is part of the KDE project.
 
 Copyright (C) 2009 Marco Martin notmart@gmail.com
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -53,8 +53,6 @@ public:
     int slideInDuration() const;
     int slideOutDuration() const;
 
-    bool eventFilter(QObject *watched, QEvent *event) override;
-
 private Q_SLOTS:
     void slotWindowAdded(EffectWindow *w);
     void slotWindowDeleted(EffectWindow *w);
@@ -67,7 +65,6 @@ private Q_SLOTS:
 
 private:
     void setupAnimData(EffectWindow *w);
-    void setupInternalWindowSlide(EffectWindow *w);
 
     long m_atom;
 

@@ -23,11 +23,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "cubeslideconfig.h"
 
 #include <kwinconfig.h>
-#include <kwinglutils.h>
-
 #include <QVector3D>
 
-#include <cmath>
+#include <math.h>
+
+#include <kwinglutils.h>
 
 namespace KWin
 {
@@ -49,8 +49,6 @@ CubeSlideEffect::CubeSlideEffect()
             this, &CubeSlideEffect::slotWindowStepUserMovedResized);
     connect(effects, &EffectsHandler::windowFinishUserMovedResized,
             this, &CubeSlideEffect::slotWindowFinishUserMovedResized);
-    connect(effects, &EffectsHandler::numberDesktopsChanged,
-            this, &CubeSlideEffect::slotNumberDesktopsChanged);
     reconfigure(ReconfigureAll);
 }
 
@@ -87,7 +85,7 @@ void CubeSlideEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void CubeSlideEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void CubeSlideEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     if (isActive()) {
         glEnable(GL_CULL_FACE);
@@ -387,7 +385,7 @@ void CubeSlideEffect::postPaintScreen()
                     w->setData(WindowForceBackgroundContrastRole, QVariant());
                 }
                 staticWindows.clear();
-                effects->setActiveFullScreenEffect(nullptr);
+                effects->setActiveFullScreenEffect(0);
             }
         }
         effects->addRepaintFull();
@@ -586,7 +584,7 @@ void CubeSlideEffect::slotWindowStepUserMovedResized(EffectWindow* w)
         timeLine.setCurrentTime(0);
         if (!slideRotations.isEmpty())
             slideRotations.clear();
-        effects->setActiveFullScreenEffect(nullptr);
+        effects->setActiveFullScreenEffect(0);
         effects->addRepaintFull();
     }
 }
@@ -644,28 +642,6 @@ void CubeSlideEffect::windowMovingChanged(float progress, RotationDirection dire
 bool CubeSlideEffect::isActive() const
 {
     return !slideRotations.isEmpty();
-}
-
-void CubeSlideEffect::slotNumberDesktopsChanged()
-{
-    // This effect animates only aftermaths of desktop switching. There is no any
-    // way to reference removed desktops for animation purposes. So our the best
-    // shot is just to do nothing. It doesn't look nice and we probaby have to
-    // find more proper way to handle this case.
-
-    if (!isActive()) {
-        return;
-    }
-
-    for (EffectWindow *w : staticWindows) {
-        w->setData(WindowForceBlurRole, QVariant());
-        w->setData(WindowForceBackgroundContrastRole, QVariant());
-    }
-
-    slideRotations.clear();
-    staticWindows.clear();
-
-    effects->setActiveFullScreenEffect(nullptr);
 }
 
 } // namespace

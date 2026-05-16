@@ -26,9 +26,9 @@ var morphingEffect = {
         morphingEffect.duration = animationTime(150);
     },
 
-    handleFrameGeometryChanged: function (window, oldGeometry) {
+    geometryChange: function (window, oldGeometry) {
         //only tooltips and notifications
-        if (!window.tooltip && !window.notification && !window.criticalNotification) {
+        if (!window.tooltip && !window.notification) {
             return;
         }
 
@@ -130,7 +130,7 @@ var morphingEffect = {
 
     init: function () {
         effect.configChanged.connect(morphingEffect.loadConfig);
-        effects.windowFrameGeometryChanged.connect(morphingEffect.handleFrameGeometryChanged);
+        effects.windowGeometryShapeChanged.connect(morphingEffect.geometryChange);
     }
 };
 morphingEffect.init();

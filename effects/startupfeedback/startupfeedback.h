@@ -23,7 +23,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QObject>
 #include <kwineffects.h>
 #include <KStartupInfo>
-#include <KConfigWatcher>
 
 class KSelectionOwner;
 namespace KWin
@@ -37,13 +36,13 @@ class StartupFeedbackEffect
     Q_PROPERTY(int type READ type)
 public:
     StartupFeedbackEffect();
-    ~StartupFeedbackEffect() override;
+    virtual ~StartupFeedbackEffect();
 
-    void reconfigure(ReconfigureFlags flags) override;
-    void prePaintScreen(ScreenPrePaintData& data, int time) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData& data) override;
-    void postPaintScreen() override;
-    bool isActive() const override;
+    virtual void reconfigure(ReconfigureFlags flags);
+    virtual void prePaintScreen(ScreenPrePaintData& data, int time);
+    virtual void paintScreen(int mask, QRegion region, ScreenPaintData& data);
+    virtual void postPaintScreen();
+    virtual bool isActive() const;
 
     int requestedEffectChainPosition() const override {
         return 90;
@@ -88,7 +87,6 @@ private:
     QRect m_currentGeometry, m_dirtyRect;
     GLShader *m_blinkingShader;
     int m_cursorSize;
-    KConfigWatcher::Ptr m_configWatcher;
 };
 } // namespace
 

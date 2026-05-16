@@ -4,7 +4,7 @@
 
 Copyright (C) 2007 Lubos Lunak <l.lunak@kde.org>
 Copyright (C) 2007 Christian Nitschkowski <christian.nitschkowski@kdemail.net>
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -38,7 +38,7 @@ namespace KWin
  * @param w1 The first window
  * @param w2 The second window
  * @returns @c true if both windows belong to the same window group, @c false otherwise
- */
+ **/
 static inline bool belongToSameGroup(const EffectWindow *w1, const EffectWindow *w2)
 {
     return w1 && w2 && w1->group() && w1->group() == w2->group();

@@ -4,7 +4,7 @@
 
 Copyright (C) 2006 Lubos Lunak <l.lunak@kde.org>
 Copyright (C) 2010 Jorge Mata <matamax123@gmail.com>
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -39,12 +39,12 @@ class TrackMouseEffect
     Q_PROPERTY(bool mousePolling READ isMousePolling)
 public:
     TrackMouseEffect();
-    ~TrackMouseEffect() override;
-    void prePaintScreen(ScreenPrePaintData& data, int time) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData& data) override;
-    void postPaintScreen() override;
-    void reconfigure(ReconfigureFlags) override;
-    bool isActive() const override;
+    virtual ~TrackMouseEffect();
+    virtual void prePaintScreen(ScreenPrePaintData& data, int time);
+    virtual void paintScreen(int mask, QRegion region, ScreenPaintData& data);
+    virtual void postPaintScreen();
+    virtual void reconfigure(ReconfigureFlags);
+    virtual bool isActive() const;
 
     // for properties
     Qt::KeyboardModifiers modifiers() const {

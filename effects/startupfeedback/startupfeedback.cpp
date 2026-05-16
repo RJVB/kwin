@@ -28,6 +28,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // KDE
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <KIconLoader>
 #include <KStartupInfo>
 #include <KSelectionOwner>
 #include <KWindowSystem>
@@ -77,28 +78,24 @@ StartupFeedbackEffect::StartupFeedbackEffect()
     , m_active(false)
     , m_frame(0)
     , m_progress(0)
-    , m_texture(nullptr)
+    , m_texture(0)
     , m_type(BouncingFeedback)
-    , m_blinkingShader(nullptr)
-    , m_cursorSize(24)
-    , m_configWatcher(KConfigWatcher::create(KSharedConfig::openConfig("klaunchrc", KConfig::NoGlobals)))
+    , m_blinkingShader(0)
+    , m_cursorSize(0)
 {
     for (int i = 0; i < 5; ++i) {
-        m_bouncingTextures[i] = nullptr;
+        m_bouncingTextures[i] = 0;
     }
     if (KWindowSystem::isPlatformX11()) {
         m_selection = new KSelectionOwner("_KDE_STARTUP_FEEDBACK", xcbConnection(), x11RootWindow(), this);
         m_selection->claim(true);
     }
-    connect(m_startupInfo, &KStartupInfo::gotNewStartup, this, &StartupFeedbackEffect::gotNewStartup);
-    connect(m_startupInfo, &KStartupInfo::gotRemoveStartup, this, &StartupFeedbackEffect::gotRemoveStartup);
-    connect(m_startupInfo, &KStartupInfo::gotStartupChange, this, &StartupFeedbackEffect::gotStartupChange);
-    connect(effects, &EffectsHandler::mouseChanged, this, &StartupFeedbackEffect::slotMouseChanged);
-    connect(m_configWatcher.data(), &KConfigWatcher::configChanged, this, [this]() {
-        reconfigure(ReconfigureAll);
-    });
+    connect(m_startupInfo, SIGNAL(gotNewStartup(KStartupInfoId,KStartupInfoData)), SLOT(gotNewStartup(KStartupInfoId,KStartupInfoData)));
+    connect(m_startupInfo, SIGNAL(gotRemoveStartup(KStartupInfoId,KStartupInfoData)), SLOT(gotRemoveStartup(KStartupInfoId,KStartupInfoData)));
+    connect(m_startupInfo, SIGNAL(gotStartupChange(KStartupInfoId,KStartupInfoData)), SLOT(gotStartupChange(KStartupInfoId,KStartupInfoData)));
+    connect(effects, SIGNAL(mouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)),
+            this, SLOT(slotMouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)));
     reconfigure(ReconfigureAll);
-
 }
 
 StartupFeedbackEffect::~StartupFeedbackEffect()
@@ -121,10 +118,11 @@ bool StartupFeedbackEffect::supported()
 void StartupFeedbackEffect::reconfigure(Effect::ReconfigureFlags flags)
 {
     Q_UNUSED(flags)
-    KConfigGroup c = m_configWatcher->config()->group("FeedbackStyle");
+    KConfig conf(QStringLiteral("klaunchrc"), KConfig::NoGlobals);
+    KConfigGroup c = conf.group("FeedbackStyle");
     const bool busyCursor = c.readEntry("BusyCursor", true);
 
-    c = m_configWatcher->config()->group("BusyCursorSettings");
+    c = conf.group("BusyCursorSettings");
     m_startupInfo->setTimeout(c.readEntry("Timeout", s_startupDefaultTimeout));
     const bool busyBlinking = c.readEntry("Blinking", false);
     const bool busyBouncing = c.readEntry("Bouncing", true);
@@ -173,7 +171,7 @@ void StartupFeedbackEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void StartupFeedbackEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void StartupFeedbackEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     effects->paintScreen(mask, region, data);
     if (m_active) {
@@ -275,22 +273,27 @@ void StartupFeedbackEffect::start(const QString& icon)
     if (!m_active)
         effects->startMousePolling();
     m_active = true;
+    // get ratio for bouncing cursor so we don't need to manually calculate the sizes for each icon size
+    if (m_type == BouncingFeedback)
+        m_bounceSizesRatio = IconSize(KIconLoader::Small) / 16.0;
+    QPixmap iconPixmap = KIconLoader::global()->loadIcon(icon, KIconLoader::Small, 0,
+                         KIconLoader::DefaultState, QStringList(), 0, true);  // return null pixmap if not found
+    if (iconPixmap.isNull())
+        iconPixmap = SmallIcon(QStringLiteral("system-run"));
+    prepareTextures(iconPixmap);
     auto readCursorSize = []() -> int {
         // read details about the mouse-cursor theme define per default
         KConfigGroup mousecfg(effects->inputConfig(), "Mouse");
-        int cursorSize  = mousecfg.readEntry("cursorSize", 24);
+        QString size  = mousecfg.readEntry("cursorSize", QString());
+
+        // fetch a reasonable size for the cursor-theme image
+        bool ok;
+        int cursorSize = size.toInt(&ok);
+        if (!ok)
+            cursorSize = QApplication::style()->pixelMetric(QStyle::PM_LargeIconSize);
         return cursorSize;
     };
     m_cursorSize = readCursorSize();
-    int iconSize = m_cursorSize / 1.5;
-    if (!iconSize) {
-        iconSize = QApplication::style()->pixelMetric(QStyle::PM_SmallIconSize);
-    }
-    // get ratio for bouncing cursor so we don't need to manually calculate the sizes for each icon size
-    if (m_type == BouncingFeedback)
-        m_bounceSizesRatio = iconSize / 16.0;
-    const QPixmap iconPixmap = QIcon::fromTheme(icon, QIcon::fromTheme(QStringLiteral("system-run"))).pixmap(iconSize);
-    prepareTextures(iconPixmap);
     m_dirtyRect = m_currentGeometry = feedbackRect();
     effects->addRepaint(m_dirtyRect);
 }
@@ -305,13 +308,13 @@ void StartupFeedbackEffect::stop()
     case BouncingFeedback:
         for (int i = 0; i < 5; ++i) {
             delete m_bouncingTextures[i];
-            m_bouncingTextures[i] = nullptr;
+            m_bouncingTextures[i] = 0;
         }
         break;
     case BlinkingFeedback:
     case PassiveFeedback:
         delete m_texture;
-        m_texture = nullptr;
+        m_texture = 0;
         break;
     case NoFeedback:
         return; // don't want the full repaint
@@ -369,7 +372,7 @@ QRect StartupFeedbackEffect::feedbackRect() const
     else
         xDiff = 32 + 7;
     int yDiff = xDiff;
-    GLTexture* texture = nullptr;
+    GLTexture* texture = 0;
     int yOffset = 0;
     switch(m_type) {
     case BouncingFeedback:

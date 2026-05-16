@@ -29,7 +29,7 @@ class CubeInsideEffect : public Effect
 {
 public:
     CubeInsideEffect() {}
-    ~CubeInsideEffect() override {}
+    virtual ~CubeInsideEffect() {}
 
     virtual void paint() = 0;
     virtual void setActive(bool active) = 0;

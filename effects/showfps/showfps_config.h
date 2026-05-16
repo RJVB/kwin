@@ -32,11 +32,11 @@ class ShowFpsEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit ShowFpsEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~ShowFpsEffectConfig() override;
+    explicit ShowFpsEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~ShowFpsEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
+    virtual void save();
 
 private:
     Ui::ShowFpsEffectConfigForm *m_ui;

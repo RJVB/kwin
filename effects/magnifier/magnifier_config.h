@@ -41,11 +41,11 @@ class MagnifierEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit MagnifierEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~MagnifierEffectConfig() override;
+    explicit MagnifierEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    virtual ~MagnifierEffectConfig();
 
-    void save() override;
-    void defaults() override;
+    virtual void save();
+    virtual void defaults();
 
 private:
     MagnifierEffectConfigForm* m_ui;

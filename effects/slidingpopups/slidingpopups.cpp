@@ -3,7 +3,7 @@
  This file is part of the KDE project.
 
 Copyright (C) 2009 Marco Martin notmart@gmail.com
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -24,15 +24,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QApplication>
 #include <QFontMetrics>
-#include <QWindow>
 
 #include <KWayland/Server/surface_interface.h>
 #include <KWayland/Server/slide_interface.h>
 #include <KWayland/Server/display.h>
-
-#include <KWindowEffects>
-
-Q_DECLARE_METATYPE(KWindowEffects::SlideFromLocation)
 
 namespace KWin
 {
@@ -203,11 +198,6 @@ void SlidingPopupsEffect::slotWindowAdded(EffectWindow *w)
         connect(surf, &KWayland::Server::SurfaceInterface::slideOnShowHideChanged, this, [this, surf] {
             slotWaylandSlideOnShowChanged(effects->findWindow(surf));
         });
-    }
-
-    if (auto internal = w->internalWindow()) {
-        internal->installEventFilter(this);
-        setupInternalWindowSlide(w);
     }
 
     slideIn(w);
@@ -387,64 +377,6 @@ void SlidingPopupsEffect::slotWaylandSlideOnShowChanged(EffectWindow* w)
     }
 }
 
-void SlidingPopupsEffect::setupInternalWindowSlide(EffectWindow *w)
-{
-    if (!w) {
-        return;
-    }
-    auto internal = w->internalWindow();
-    if (!internal) {
-        return;
-    }
-    const QVariant slideProperty = internal->property("kwin_slide");
-    if (!slideProperty.isValid()) {
-        return;
-    }
-    Location location;
-    switch (slideProperty.value<KWindowEffects::SlideFromLocation>()) {
-    case KWindowEffects::BottomEdge:
-        location = Location::Bottom;
-        break;
-    case KWindowEffects::TopEdge:
-        location = Location::Top;
-        break;
-    case KWindowEffects::RightEdge:
-        location = Location::Right;
-        break;
-    case KWindowEffects::LeftEdge:
-        location = Location::Left;
-        break;
-    default:
-        return;
-    }
-    AnimationData &animData = m_animationsData[w];
-    animData.location = location;
-    bool intOk = false;
-    animData.offset = internal->property("kwin_slide_offset").toInt(&intOk);
-    if (!intOk) {
-        animData.offset = -1;
-    }
-    animData.slideLength = 0;
-    animData.slideInDuration = m_slideInDuration;
-    animData.slideOutDuration = m_slideOutDuration;
-
-    setupAnimData(w);
-}
-
-bool SlidingPopupsEffect::eventFilter(QObject *watched, QEvent *event)
-{
-    auto internal = qobject_cast<QWindow*>(watched);
-    if (internal && event->type() == QEvent::DynamicPropertyChange) {
-        QDynamicPropertyChangeEvent *pe = static_cast<QDynamicPropertyChangeEvent*>(event);
-        if (pe->propertyName() == "kwin_slide" || pe->propertyName() == "kwin_slide_offset") {
-            if (auto w = effects->findWindow(internal)) {
-                setupInternalWindowSlide(w);
-            }
-        }
-    }
-    return false;
-}
-
 void SlidingPopupsEffect::slideIn(EffectWindow *w)
 {
     if (effects->activeFullScreenEffect()) {
@@ -464,7 +396,7 @@ void SlidingPopupsEffect::slideIn(EffectWindow *w)
     animation.kind = AnimationKind::In;
     animation.timeLine.setDirection(TimeLine::Forward);
     animation.timeLine.setDuration((*dataIt).slideInDuration);
-    animation.timeLine.setEasingCurve(QEasingCurve::OutCubic);
+    animation.timeLine.setEasingCurve(QEasingCurve::InOutSine);
 
     // If the opposite animation (Out) was active and it had shorter duration,
     // at this point, the timeline can end up in the "done" state. Thus, we have
@@ -503,8 +435,7 @@ void SlidingPopupsEffect::slideOut(EffectWindow *w)
     animation.kind = AnimationKind::Out;
     animation.timeLine.setDirection(TimeLine::Backward);
     animation.timeLine.setDuration((*dataIt).slideOutDuration);
-    // this is effectively InCubic because the direction is reversed
-    animation.timeLine.setEasingCurve(QEasingCurve::OutCubic);
+    animation.timeLine.setEasingCurve(QEasingCurve::InOutSine);
 
     // If the opposite animation (In) was active and it had shorter duration,
     // at this point, the timeline can end up in the "done" state. Thus, we have

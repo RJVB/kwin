@@ -4,7 +4,7 @@
 
 Copyright (C) 2006 Lubos Lunak <l.lunak@kde.org>
 Copyright (C) 2010 Jorge Mata <matamax123@gmail.com>
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -37,7 +37,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <KGlobalAccel>
 #include <KLocalizedString>
 
-#include <cmath>
+#include <math.h>
 
 namespace KWin
 {
@@ -46,9 +46,9 @@ TrackMouseEffect::TrackMouseEffect()
     : m_angle(0)
 {
     initConfig<TrackMouseConfig>();
-    m_texture[0] = m_texture[1] = nullptr;
+    m_texture[0] = m_texture[1] = 0;
 #ifdef KWIN_HAVE_XRENDER_COMPOSITING
-    m_picture[0] = m_picture[1] = nullptr;
+    m_picture[0] = m_picture[1] = 0;
     if ( effects->compositingType() == XRenderCompositing)
         m_angleBase = 1.57079632679489661923; // Pi/2
 #endif
@@ -63,9 +63,10 @@ TrackMouseEffect::TrackMouseEffect()
     KGlobalAccel::self()->setShortcut(m_action, QList<QKeySequence>());
     effects->registerGlobalShortcut(QKeySequence(), m_action);
 
-    connect(m_action, &QAction::triggered, this, &TrackMouseEffect::toggle);
+    connect(m_action, SIGNAL(triggered(bool)), this, SLOT(toggle()));
 
-    connect(effects, &EffectsHandler::mouseChanged, this, &TrackMouseEffect::slotMouseChanged);
+    connect(effects, SIGNAL(mouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)),
+                     SLOT(slotMouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)));
     reconfigure(ReconfigureAll);
 }
 
@@ -74,16 +75,16 @@ TrackMouseEffect::~TrackMouseEffect()
     if (m_mousePolling)
         effects->stopMousePolling();
     for (int i = 0; i < 2; ++i) {
-        delete m_texture[i]; m_texture[i] = nullptr;
+        delete m_texture[i]; m_texture[i] = 0;
 #ifdef KWIN_HAVE_XRENDER_COMPOSITING
-        delete m_picture[i]; m_picture[i] = nullptr;
+        delete m_picture[i]; m_picture[i] = 0;
 #endif
     }
 }
 
 void TrackMouseEffect::reconfigure(ReconfigureFlags)
 {
-    m_modifiers = Qt::KeyboardModifiers();
+    m_modifiers = 0;
     TrackMouseConfig::self()->read();
     if (TrackMouseConfig::shift())
         m_modifiers |= Qt::ShiftModifier;
@@ -115,7 +116,7 @@ void TrackMouseEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void TrackMouseEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void TrackMouseEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     effects->paintScreen(mask, region, data);   // paint normal screen
 
@@ -161,7 +162,7 @@ void TrackMouseEffect::paintScreen(int mask, const QRegion &region, ScreenPaintD
             };
 #undef DOUBLE_TO_FIXED
             xcb_render_set_picture_transform(xcbConnection(), picture, xform);
-            xcb_render_set_picture_filter(xcbConnection(), picture, 8, "bilinear", 0, nullptr);
+            xcb_render_set_picture_filter(xcbConnection(), picture, 8, "bilinear", 0, NULL);
             const QRect &rect = m_lastRect[i];
             xcb_render_composite(xcbConnection(), XCB_RENDER_PICT_OP_OVER, picture, XCB_RENDER_PICTURE_NONE,
                                  effects->xrenderBufferPicture(), 0, 0, 0, 0,

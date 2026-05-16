@@ -5,7 +5,7 @@
 Copyright (C) 2007 Philip Falkner <philip.falkner@gmail.com>
 Copyright (C) 2009 Martin Gräßlin <mgraesslin@kde.org>
 Copyright (C) 2010 Alexandre Pereira <pereira.alex@gmail.com>
-Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -316,11 +316,6 @@ bool GlideEffect::isGlideWindow(EffectWindow *w) const
 
     // Don't animate combobox popups, tooltips, popup menus, etc.
     if (w->isPopupWindow()) {
-        return false;
-    }
-
-    // Don't animate the outline because it looks very sick.
-    if (w->isOutline()) {
         return false;
     }
 

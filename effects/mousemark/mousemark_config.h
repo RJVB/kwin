@@ -41,10 +41,10 @@ class MouseMarkEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit MouseMarkEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~MouseMarkEffectConfig() override;
+    explicit MouseMarkEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    virtual ~MouseMarkEffectConfig();
 
-    void save() override;
+    virtual void save();
 
 private:
     MouseMarkEffectConfigForm* m_ui;

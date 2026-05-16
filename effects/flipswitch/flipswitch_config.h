@@ -41,11 +41,11 @@ class FlipSwitchEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit FlipSwitchEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~FlipSwitchEffectConfig() override;
+    explicit FlipSwitchEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~FlipSwitchEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
+    virtual void save();
 
 private:
     FlipSwitchEffectConfigForm* m_ui;

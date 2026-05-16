@@ -34,11 +34,11 @@ class WobblyWindowsEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit WobblyWindowsEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~WobblyWindowsEffectConfig() override;
+    explicit WobblyWindowsEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~WobblyWindowsEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
+    virtual void save();
 
 private Q_SLOTS:
     void wobblinessChanged();

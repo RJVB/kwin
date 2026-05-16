@@ -39,7 +39,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QVector2D>
 #include <QVector3D>
 
-#include <cmath>
+#include <math.h>
 
 #include <kwinglutils.h>
 #include <kwinglplatform.h>
@@ -56,13 +56,13 @@ CubeEffect::CubeEffect()
     , cubeOpacity(1.0)
     , opacityDesktopOnly(true)
     , displayDesktopName(false)
-    , desktopNameFrame(nullptr)
+    , desktopNameFrame(NULL)
     , reflection(true)
     , desktopChangedWhileRotating(false)
     , paintCaps(true)
-    , wallpaper(nullptr)
+    , wallpaper(NULL)
     , texturedCaps(true)
-    , capTexture(nullptr)
+    , capTexture(NULL)
     , reflectionPainting(false)
     , activeScreen(0)
     , bottomCap(false)
@@ -74,12 +74,12 @@ CubeEffect::CubeEffect()
     , shortcutsRegistered(false)
     , mode(Cube)
     , useShaders(false)
-    , cylinderShader(nullptr)
-    , sphereShader(nullptr)
+    , cylinderShader(0)
+    , sphereShader(0)
     , zOrderingFactor(0.0f)
     , mAddedHeightCoeff1(0.0f)
     , mAddedHeightCoeff2(0.0f)
-    , m_cubeCapBuffer(nullptr)
+    , m_cubeCapBuffer(NULL)
     , m_proxy(this)
     , m_cubeAction(new QAction(this))
     , m_cylinderAction(new QAction(this))
@@ -93,24 +93,14 @@ CubeEffect::CubeEffect()
         m_reflectionShader = ShaderManager::instance()->generateShaderFromResources(ShaderTrait::MapTexture, QString(), QStringLiteral("cube-reflection.glsl"));
         m_capShader = ShaderManager::instance()->generateShaderFromResources(ShaderTrait::MapTexture, QString(), QStringLiteral("cube-cap.glsl"));
     } else {
-        m_reflectionShader = nullptr;
-        m_capShader = nullptr;
+        m_reflectionShader = NULL;
+        m_capShader = NULL;
     }
     m_textureMirrorMatrix.scale(1.0, -1.0, 1.0);
     m_textureMirrorMatrix.translate(0.0, -1.0, 0.0);
-    connect(effects, &EffectsHandler::tabBoxAdded, this, &CubeEffect::slotTabBoxAdded);
-    connect(effects, &EffectsHandler::tabBoxClosed, this, &CubeEffect::slotTabBoxClosed);
-    connect(effects, &EffectsHandler::tabBoxUpdated, this, &CubeEffect::slotTabBoxUpdated);
-    connect(effects, &EffectsHandler::screenAboutToLock, this, [this]() {
-        // Set active(false) does not release key grabs until the animation completes
-        // As we know the lockscreen is trying to grab them, release them early
-        // all other grabs are released in the normal way
-        setActive(false);
-        if (keyboard_grab) {
-            effects->ungrabKeyboard();
-            keyboard_grab = false;
-        }
-    });
+    connect(effects, SIGNAL(tabBoxAdded(int)), this, SLOT(slotTabBoxAdded(int)));
+    connect(effects, SIGNAL(tabBoxClosed()), this, SLOT(slotTabBoxClosed()));
+    connect(effects, SIGNAL(tabBoxUpdated()), this, SLOT(slotTabBoxUpdated()));
 
     reconfigure(ReconfigureAll);
 }
@@ -179,9 +169,9 @@ void CubeEffect::reconfigure(ReconfigureFlags)
     capDeformationFactor = (float)CubeConfig::capDeformation() / 100.0f;
     useZOrdering = CubeConfig::zOrdering();
     delete wallpaper;
-    wallpaper = nullptr;
+    wallpaper = NULL;
     delete capTexture;
-    capTexture = nullptr;
+    capTexture = NULL;
     texturedCaps = CubeConfig::texturedCaps();
 
     timeLine.setEasingCurve(QEasingCurve::InOutSine);
@@ -212,9 +202,9 @@ void CubeEffect::reconfigure(ReconfigureFlags)
         KGlobalAccel::self()->setShortcut(sphereAction, QList<QKeySequence>());
         sphereShortcut = KGlobalAccel::self()->shortcut(sphereAction);
         effects->registerGlobalShortcut(QKeySequence(), sphereAction);
-        connect(cubeAction, &QAction::triggered, this, &CubeEffect::toggleCube);
-        connect(cylinderAction, &QAction::triggered, this, &CubeEffect::toggleCylinder);
-        connect(sphereAction, &QAction::triggered, this, &CubeEffect::toggleSphere);
+        connect(cubeAction, SIGNAL(triggered(bool)), this, SLOT(toggleCube()));
+        connect(cylinderAction, SIGNAL(triggered(bool)), this, SLOT(toggleCylinder()));
+        connect(sphereAction, SIGNAL(triggered(bool)), this, SLOT(toggleSphere()));
         connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, &CubeEffect::globalShortcutChanged);
         shortcutsRegistered = true;
     }
@@ -282,7 +272,7 @@ void CubeEffect::slotCubeCapLoaded()
         }
         // need to recreate the VBO for the cube cap
         delete m_cubeCapBuffer;
-        m_cubeCapBuffer = nullptr;
+        m_cubeCapBuffer = NULL;
         effects->addRepaintFull();
     }
     watcher->deleteLater();
@@ -397,7 +387,7 @@ void CubeEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void CubeEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void CubeEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     if (activated) {
         QRect rect = effects->clientArea(FullArea, activeScreen, effects->currentDesktop());
@@ -844,7 +834,7 @@ void CubeEffect::paintCubeCap()
     }
     delete m_cubeCapBuffer;
     m_cubeCapBuffer = new GLVertexBuffer(GLVertexBuffer::Static);
-    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : nullptr);
+    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : NULL);
 }
 
 void CubeEffect::paintCylinderCap()
@@ -899,7 +889,7 @@ void CubeEffect::paintCylinderCap()
     }
     delete m_cubeCapBuffer;
     m_cubeCapBuffer = new GLVertexBuffer(GLVertexBuffer::Static);
-    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : nullptr);
+    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : NULL);
 }
 
 void CubeEffect::paintSphereCap()
@@ -956,7 +946,7 @@ void CubeEffect::paintSphereCap()
     }
     delete m_cubeCapBuffer;
     m_cubeCapBuffer = new GLVertexBuffer(GLVertexBuffer::Static);
-    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : nullptr);
+    m_cubeCapBuffer->setData(verts.count() / 3, 3, verts.constData(), texture ? texCoords.constData() : NULL);
 }
 
 void CubeEffect::postPaintScreen()
@@ -975,9 +965,9 @@ void CubeEffect::postPaintScreen()
             keyboard_grab = false;
             effects->stopMouseInterception(this);
             effects->setCurrentDesktop(frontDesktop);
-            effects->setActiveFullScreenEffect(nullptr);
+            effects->setActiveFullScreenEffect(0);
             delete m_cubeCapBuffer;
-            m_cubeCapBuffer = nullptr;
+            m_cubeCapBuffer = NULL;
             if (desktopNameFrame)
                 desktopNameFrame->free();
             activated = false;
@@ -1283,7 +1273,7 @@ void CubeEffect::paintWindow(EffectWindow* w, int mask, QRegion region, WindowPa
                     quadSize = 150.0f;
                 else
                     quadSize = 250.0f;
-                for (const QRect &paintRect : paint) {
+                foreach (const QRect & paintRect, paint.rects()) {
                     for (int i = 0; i <= (paintRect.height() / quadSize); i++) {
                         for (int j = 0; j <= (paintRect.width() / quadSize); j++) {
                             verts << qMin(paintRect.x() + (j + 1)*quadSize, (float)paintRect.x() + paintRect.width()) << paintRect.y() + i*quadSize;
@@ -1314,7 +1304,7 @@ void CubeEffect::paintWindow(EffectWindow* w, int mask, QRegion region, WindowPa
                 QColor color = capColor;
                 capColor.setAlphaF(cubeOpacity);
                 vbo->setColor(color);
-                vbo->setData(verts.size() / 2, 2, verts.constData(), nullptr);
+                vbo->setData(verts.size() / 2, 2, verts.constData(), NULL);
                 if (!capShader || mode == Cube) {
                     // TODO: use sphere and cylinder shaders
                     vbo->render(GL_TRIANGLES);
@@ -1547,13 +1537,13 @@ void CubeEffect::setActive(bool active)
         QString capPath = CubeConfig::capPath();
         if (texturedCaps && !capTexture && !capPath.isEmpty()) {
             QFutureWatcher<QImage> *watcher = new QFutureWatcher<QImage>(this);
-            connect(watcher, &QFutureWatcher<QImage>::finished, this, &CubeEffect::slotCubeCapLoaded);
+            connect(watcher, SIGNAL(finished()), SLOT(slotCubeCapLoaded()));
             watcher->setFuture(QtConcurrent::run(this, &CubeEffect::loadCubeCap, capPath));
         }
         QString wallpaperPath = CubeConfig::wallpaper().toLocalFile();
         if (!wallpaper && !wallpaperPath.isEmpty()) {
             QFutureWatcher<QImage> *watcher = new QFutureWatcher<QImage>(this);
-            connect(watcher, &QFutureWatcher<QImage>::finished, this, &CubeEffect::slotWallPaperLoaded);
+            connect(watcher, SIGNAL(finished()), SLOT(slotWallPaperLoaded()));
             watcher->setFuture(QtConcurrent::run(this, &CubeEffect::loadWallPaper, wallpaperPath));
         }
         activated = true;

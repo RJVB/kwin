@@ -41,10 +41,10 @@ class MouseClickEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit MouseClickEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~MouseClickEffectConfig() override;
+    explicit MouseClickEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    virtual ~MouseClickEffectConfig();
 
-    void save() override;
+    virtual void save();
 
 private:
     MouseClickEffectConfigForm* m_ui;

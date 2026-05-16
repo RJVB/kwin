@@ -40,12 +40,12 @@ class WindowGeometryConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit WindowGeometryConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~WindowGeometryConfig() override;
+    explicit WindowGeometryConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~WindowGeometryConfig();
 
 public Q_SLOTS:
-    void save() override;
-    void defaults() override;
+    void save();
+    void defaults();
 
 private:
     WindowGeometryConfigForm* myUi;

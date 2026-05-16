@@ -36,7 +36,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <QPainter>
 
-#include <cmath>
+#include <math.h>
 
 namespace KWin
 {
@@ -52,7 +52,7 @@ MouseClickEffect::MouseClickEffect()
     KGlobalAccel::self()->setDefaultShortcut(a, QList<QKeySequence>() << Qt::META + Qt::Key_Asterisk);
     KGlobalAccel::self()->setShortcut(a, QList<QKeySequence>() << Qt::META + Qt::Key_Asterisk);
     effects->registerGlobalShortcut(Qt::META + Qt::Key_Asterisk, a);
-    connect(a, &QAction::triggered, this, &MouseClickEffect::toggleEnabled);
+    connect(a, SIGNAL(triggered(bool)), this, SLOT(toggleEnabled()));
 
     reconfigure(ReconfigureAll);
 
@@ -111,7 +111,7 @@ void MouseClickEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void MouseClickEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void MouseClickEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     effects->paintScreen(mask, region, data);
 
@@ -164,7 +164,7 @@ void MouseClickEffect::slotMouseChanged(const QPoint& pos, const QPoint&,
     if (buttons == oldButtons)
         return;
 
-    MouseEvent* m = nullptr;
+    MouseEvent* m = NULL;
     int i = BUTTON_COUNT;
     while (--i >= 0) {
         MouseButton* b = m_buttons[i];
@@ -187,7 +187,7 @@ void MouseClickEffect::slotMouseChanged(const QPoint& pos, const QPoint&,
 
 EffectFrame* MouseClickEffect::createEffectFrame(const QPoint& pos, const QString& text) {
     if (!m_showText) {
-        return nullptr;
+        return NULL;
     }
     QPoint point(pos.x() + m_ringMaxSize, pos.y());
     EffectFrame* frame = effects->effectFrame(EffectFrameStyled, false, point, Qt::AlignLeft);
@@ -227,10 +227,12 @@ void MouseClickEffect::toggleEnabled()
     m_enabled = !m_enabled;
 
     if (m_enabled) {
-        connect(effects, &EffectsHandler::mouseChanged, this, &MouseClickEffect::slotMouseChanged);
+        connect(effects, SIGNAL(mouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)),
+                         SLOT(slotMouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)));
         effects->startMousePolling();
     } else {
-        disconnect(effects, &EffectsHandler::mouseChanged, this, &MouseClickEffect::slotMouseChanged);
+        disconnect(effects, SIGNAL(mouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)),
+                   this, SLOT(slotMouseChanged(QPoint,QPoint,Qt::MouseButtons,Qt::MouseButtons,Qt::KeyboardModifiers,Qt::KeyboardModifiers)));
         effects->stopMousePolling();
     }
 
@@ -295,7 +297,7 @@ void MouseClickEffect::drawCircleGl(const QColor& color, float cx, float cy, flo
         x = c * x - s * y;
         y = s * t + c * y;
     }
-    vbo->setData(verts.size() / 2, 2, verts.data(), nullptr);
+    vbo->setData(verts.size() / 2, 2, verts.data(), NULL);
     vbo->render(GL_LINE_LOOP);
 }
 

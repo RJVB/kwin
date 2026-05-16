@@ -20,9 +20,9 @@
  **************************************************************************/
 
 
+#include "compositing.h"
+#include "model.h"
 #include "ui_compositing.h"
-#include <kwin_compositing_interface.h>
-
 #include <QAction>
 #include <QApplication>
 #include <QLayout>
@@ -30,29 +30,41 @@
 #include <kcmodule.h>
 #include <kservice.h>
 
-#include <algorithm>
-#include <functional>
-
 #include "kwincompositing_setting.h"
-
-#include <kconfigwidgets_version.h>
-
-static bool isRunningPlasma()
-{
-    return qgetenv("XDG_CURRENT_DESKTOP") == "KDE";
-}
+#include "kconfigwidgets_version.h"
 
 class KWinCompositingKCM : public KCModule
 {
     Q_OBJECT
 public:
-    enum CompositingTypeIndex {
-        OPENGL31_INDEX = 0,
-        OPENGL20_INDEX,
-        XRENDER_INDEX
-    };
+    virtual ~KWinCompositingKCM();
 
-    explicit KWinCompositingKCM(QWidget *parent = nullptr, const QVariantList &args = QVariantList());
+public Q_SLOTS:
+    void save() override;
+    void load() override;
+    void defaults() override;
+
+protected:
+    explicit KWinCompositingKCM(QWidget* parent, const QVariantList& args,
+                                KWin::Compositing::EffectView::ViewType viewType);
+
+private:
+    QScopedPointer<KWin::Compositing::EffectView> m_view;
+};
+
+class KWinDesktopEffects : public KWinCompositingKCM
+{
+    Q_OBJECT
+public:
+    explicit KWinDesktopEffects(QWidget* parent = 0, const QVariantList& args = QVariantList())
+        : KWinCompositingKCM(parent, args, KWin::Compositing::EffectView::DesktopEffectsView) {}
+};
+
+class KWinCompositingSettings : public KCModule
+{
+    Q_OBJECT
+public:
+    explicit KWinCompositingSettings(QWidget *parent = 0, const QVariantList &args = QVariantList());
 
 public Q_SLOTS:
     void load() override;
@@ -67,10 +79,15 @@ private:
     void init();
     void updateUnmanagedItemStatus();
     bool compositingRequired() const;
+    // from v5.15.5 options.cpp
+    double animationTimeFactor() const
+    {           
+        const double factors[] = { 0, 0.2, 0.5, 1, 2, 4, 20 };
+        return factors[ m_compositing->animationSpeed() ];
+    }       
 
+    KWin::Compositing::Compositing *m_compositing;
     Ui_CompositingForm m_form;
-
-    OrgKdeKwinCompositingInterface *m_compositingInterface;
     KWinCompositingSetting *m_settings;
 
     // unmanaged states
@@ -79,60 +96,72 @@ private:
     double m_animationDurationFactor;
 };
 
-static const QVector<qreal> s_animationMultipliers = {8, 4, 2, 1, 0.5, 0.25, 0.125, 0};
+// reversed w.r.t. the vector in v5.18.5 !!
+static const QVector<qreal> s_animationMultipliers = {0, 0.125, 0.25, 0.5, 1, 2, 4, 8};
 
-bool KWinCompositingKCM::compositingRequired() const
+bool KWinCompositingSettings::compositingRequired() const
 {
-    return m_compositingInterface->platformRequiresCompositing();
+    return m_compositing->compositingRequired();
 }
 
-KWinCompositingKCM::KWinCompositingKCM(QWidget *parent, const QVariantList &args)
+KWinCompositingSettings::KWinCompositingSettings(QWidget *parent, const QVariantList &args)
     : KCModule(parent, args)
-    , m_compositingInterface(new OrgKdeKwinCompositingInterface(QStringLiteral("org.kde.KWin"), QStringLiteral("/Compositor"), QDBusConnection::sessionBus(), this))
+    , m_compositing(new KWin::Compositing::Compositing(this))
     , m_settings(new KWinCompositingSetting(this))
 {
     m_form.setupUi(this);
     addConfig(m_settings, this);
 
     m_form.glCrashedWarning->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
-    QAction *reenableGlAction = new QAction(i18n("Re-enable OpenGL detection"), this);
-    connect(reenableGlAction, &QAction::triggered, this, &KWinCompositingKCM::reenableGl);
-    connect(reenableGlAction, &QAction::triggered, m_form.glCrashedWarning, &KMessageWidget::animatedHide);
-    m_form.glCrashedWarning->addAction(reenableGlAction);
+    QAction *reenableGLAction = new QAction(i18n("Re-enable OpenGL detection"), this);
+    connect(reenableGLAction, &QAction::triggered, m_compositing, &KWin::Compositing::Compositing::reenableOpenGLDetection);
+    connect(reenableGLAction, &QAction::triggered, m_form.glCrashedWarning, &KMessageWidget::animatedHide);
+    m_form.glCrashedWarning->addAction(reenableGLAction);
     m_form.scaleWarning->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
     m_form.tearingWarning->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
     m_form.windowThumbnailWarning->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
 
-    m_form.kcfg_Enabled->setVisible(!compositingRequired());
-    m_form.kcfg_WindowsBlockCompositing->setVisible(!compositingRequired());
+    m_form.compositingEnabled->setVisible(!m_compositing->compositingRequired());
+    m_form.windowsBlockCompositing->setVisible(!m_compositing->compositingRequired());
 
     init();
 }
 
-void KWinCompositingKCM::reenableGl()
+void KWinCompositingSettings::reenableGl()
 {
     m_settings->setOpenGLIsUnsafe(false);
     m_settings->save();
 }
 
-void KWinCompositingKCM::init()
+void KWinCompositingSettings::init()
 {
+    using namespace KWin::Compositing;
     auto currentIndexChangedSignal = static_cast<void(QComboBox::*)(int)>(&QComboBox::currentIndexChanged);
 
-    // animation speed
-    m_form.animationDurationFactor->setMaximum(s_animationMultipliers.size() - 1);
-    connect(m_form.animationDurationFactor, &QSlider::valueChanged, this, [this]() {
-        m_settings->setAnimationDurationFactor(s_animationMultipliers[m_form.animationDurationFactor->value()]);
+    connect(m_compositing, &Compositing::changed, this, static_cast<void(KCModule::*)()>(&KWinCompositingSettings::changed));
+
+    // enabled check box
+    m_form.compositingEnabled->setChecked(m_compositing->compositingEnabled());
+    connect(m_compositing, &Compositing::compositingEnabledChanged, m_form.compositingEnabled, &QCheckBox::setChecked);
+    connect(m_form.compositingEnabled, &QCheckBox::toggled, m_compositing, &Compositing::setCompositingEnabled);
+
+    // animation speed, which is actually a duration factor nowadays
+    m_form.animationSpeed->setMaximum(s_animationMultipliers.size() - 1);
+    m_form.animationSpeed->setValue(m_compositing->animationSpeed());
+    connect(m_compositing, &Compositing::animationSpeedChanged, m_form.animationSpeed, &QSlider::setValue);
+    connect(m_form.animationSpeed, &QSlider::valueChanged, m_compositing, &Compositing::setAnimationSpeed);
+    connect(m_form.animationSpeed, &QSlider::valueChanged, this, [this]() {
+        m_settings->setAnimationDurationFactor(s_animationMultipliers[m_form.animationSpeed->value()]);
         updateUnmanagedItemStatus();
+        qWarning() << Q_FUNC_INFO << "animationSpeed=" << m_form.animationSpeed->value()
+            << "-> a.DurationFactor=" << m_settings->animationDurationFactor();
     });
 
-    if (isRunningPlasma()) {
-        m_form.animationSpeedLabel->hide();
-        m_form.animationSpeedControls->hide();
-    }
-
     // gl scale filter
-    connect(m_form.kcfg_glTextureFilter, currentIndexChangedSignal, this,
+    m_form.glScaleFilter->setCurrentIndex(m_compositing->glScaleFilter());
+    connect(m_compositing, &Compositing::glScaleFilterChanged, m_form.glScaleFilter, &QComboBox::setCurrentIndex);
+    connect(m_form.glScaleFilter, currentIndexChangedSignal, m_compositing, &Compositing::setGlScaleFilter);
+    connect(m_form.glScaleFilter, currentIndexChangedSignal,
         [this](int index) {
             if (index == 2) {
                 m_form.scaleWarning->animatedShow();
@@ -142,8 +171,23 @@ void KWinCompositingKCM::init()
         }
     );
 
+    // xrender scale filter
+    m_form.xrScaleFilter->setCurrentIndex(m_compositing->xrScaleFilter());
+    connect(m_compositing, &Compositing::xrScaleFilterChanged, m_form.xrScaleFilter, &QComboBox::setCurrentIndex);
+    connect(m_form.xrScaleFilter, currentIndexChangedSignal,
+            [this](int index) {
+        if (index == 0) {
+            m_compositing->setXrScaleFilter(false);
+        } else {
+            m_compositing->setXrScaleFilter(true);
+        }
+    });
+
     // tearing prevention
-    connect(m_form.kcfg_glPreferBufferSwap, currentIndexChangedSignal, this,
+    m_form.tearingPrevention->setCurrentIndex(m_compositing->glSwapStrategy());
+    connect(m_compositing, &Compositing::glSwapStrategyChanged, m_form.tearingPrevention, &QComboBox::setCurrentIndex);
+    connect(m_form.tearingPrevention, currentIndexChangedSignal, m_compositing, &Compositing::setGlSwapStrategy);
+    connect(m_form.tearingPrevention, currentIndexChangedSignal,
         [this](int index) {
             if (index == 2) {
                 // only when cheap - tearing
@@ -164,7 +208,10 @@ void KWinCompositingKCM::init()
     );
 
     // windowThumbnail
-    connect(m_form.kcfg_HiddenPreviews, currentIndexChangedSignal, this,
+    m_form.windowThumbnail->setCurrentIndex(m_compositing->windowThumbnail());
+    connect(m_compositing, &Compositing::windowThumbnailChanged, m_form.windowThumbnail, &QComboBox::setCurrentIndex);
+    connect(m_form.windowThumbnail, currentIndexChangedSignal, m_compositing, &Compositing::setWindowThumbnail);
+    connect(m_form.windowThumbnail, currentIndexChangedSignal,
         [this](int index) {
             if (index == 2) {
                 m_form.windowThumbnailWarning->animatedShow();
@@ -174,53 +221,73 @@ void KWinCompositingKCM::init()
         }
     );
 
+    // windows blocking compositing
+    m_form.windowsBlockCompositing->setChecked(m_compositing->windowsBlockCompositing());
+    connect(m_compositing, &Compositing::windowsBlockCompositingChanged, m_form.windowsBlockCompositing, &QCheckBox::setChecked);
+    connect(m_form.windowsBlockCompositing, &QCheckBox::toggled, m_compositing, &Compositing::setWindowsBlockCompositing);
+
     // compositing type
-    m_form.backend->addItem(i18n("OpenGL 3.1"), CompositingTypeIndex::OPENGL31_INDEX);
-    m_form.backend->addItem(i18n("OpenGL 2.0"), CompositingTypeIndex::OPENGL20_INDEX);
-    m_form.backend->addItem(i18n("XRender"), CompositingTypeIndex::XRENDER_INDEX);
+    CompositingType *type = new CompositingType(this);
+    m_form.type->setModel(type);
+    auto updateCompositingType = [this, type]() {
+        m_form.type->setCurrentIndex(type->indexForCompositingType(m_compositing->compositingType()));
+    };
+    updateCompositingType();
+    connect(m_compositing, &Compositing::compositingTypeChanged,
+        [updateCompositingType]() {
+            updateCompositingType();
+        }
+    );
+    auto showHideBasedOnType = [this, type]() {
+        const int currentType = type->compositingTypeForIndex(m_form.type->currentIndex());
+        m_form.glScaleFilter->setVisible(currentType != CompositingType::XRENDER_INDEX);
+        m_form.glScaleFilterLabel->setVisible(currentType != CompositingType::XRENDER_INDEX);
+        m_form.xrScaleFilter->setVisible(currentType == CompositingType::XRENDER_INDEX);
+        m_form.xrScaleFilterLabel->setVisible(currentType == CompositingType::XRENDER_INDEX);
+    };
+    showHideBasedOnType();
+    connect(m_form.type, currentIndexChangedSignal,
+        [this, type, showHideBasedOnType]() {
+            m_compositing->setCompositingType(type->compositingTypeForIndex(m_form.type->currentIndex()));
+            showHideBasedOnType();
+        }
+    );
 
-    connect(m_form.backend, currentIndexChangedSignal, this, &KWinCompositingKCM::onBackendChanged);
-
-    if (m_settings->openGLIsUnsafe()) {
+    if (m_compositing->OpenGLIsUnsafe()) {
         m_form.glCrashedWarning->animatedShow();
     }
 }
 
-void KWinCompositingKCM::onBackendChanged()
+void KWinCompositingSettings::onBackendChanged()
 {
-    const int currentType = m_form.backend->currentData().toInt();
-    
-    m_form.kcfg_glTextureFilter->setVisible(currentType != CompositingTypeIndex::XRENDER_INDEX);
-    m_form.kcfg_XRenderSmoothScale->setVisible(currentType == CompositingTypeIndex::XRENDER_INDEX);
-
     updateUnmanagedItemStatus();
 }
 
-void KWinCompositingKCM::updateUnmanagedItemStatus()
+void KWinCompositingSettings::updateUnmanagedItemStatus()
 {
     int backend = KWinCompositingSetting::EnumBackend::OpenGL;
     bool glCore = true;
-    const int currentType = m_form.backend->currentData().toInt();
+    const int currentType = m_compositing->compositingType();
     switch (currentType) {
-    case CompositingTypeIndex::OPENGL31_INDEX:
+    case KWin::Compositing::CompositingType::OPENGL31_INDEX:
         // default already set
         break;
-    case CompositingTypeIndex::OPENGL20_INDEX:
+    case KWin::Compositing::CompositingType::OPENGL20_INDEX:
         glCore = false;
         break;
-    case CompositingTypeIndex::XRENDER_INDEX:
+    case KWin::Compositing::CompositingType::XRENDER_INDEX:
         backend = KWinCompositingSetting::EnumBackend::XRender;
         glCore = false;
         break;
     }
-    const auto animationDuration = s_animationMultipliers[m_form.animationDurationFactor->value()];
+    const auto animationDuration = s_animationMultipliers[m_form.animationSpeed->value()];
 
-    const bool inPlasma = isRunningPlasma();
+    const bool inPlasma = false; //isRunningPlasma();
 
     bool changed = glCore != m_glCore;
     changed |= backend != m_backend;
     if (!inPlasma) {
-      changed |= (animationDuration != m_animationDurationFactor);
+        changed |= (animationDuration != m_animationDurationFactor);
     }
     unmanagedWidgetChangeState(changed);
 
@@ -234,82 +301,89 @@ void KWinCompositingKCM::updateUnmanagedItemStatus()
 #endif
 }
 
-void KWinCompositingKCM::load()
+void KWinCompositingSettings::load()
 {
     KCModule::load();
+    m_compositing->reset();
 
     // unmanaged items
     m_settings->findItem("AnimationDurationFactor")->readConfig(m_settings->config());
-    const double multiplier = m_settings->animationDurationFactor();
-    auto const it = std::lower_bound(s_animationMultipliers.begin(), s_animationMultipliers.end(), multiplier, std::greater<qreal>());
+    double multiplier = m_settings->animationDurationFactor();
+    qWarning() << Q_FUNC_INFO << "legacy animationSpeed=" << m_form.animationSpeed->value()
+        << "-> a.DurationFactor=" << s_animationMultipliers[m_form.animationSpeed->value()]
+        << "and read a.DurationFactor=" << multiplier;
+    if (s_animationMultipliers[m_form.animationSpeed->value()] != multiplier) {
+        // the animationSpeed value read by m_compositing->reset() takes precedence
+        multiplier = s_animationMultipliers[m_form.animationSpeed->value()];
+        qWarning() << "\tmultiplier overridden by legacy value";
+    }
+    auto const it = std::lower_bound(s_animationMultipliers.begin(), s_animationMultipliers.end(), multiplier, std::less<qreal>());
     const int index = static_cast<int>(std::distance(s_animationMultipliers.begin(), it));
-    m_form.animationDurationFactor->setValue(index);
-    m_form.animationDurationFactor->setDisabled(m_settings->isAnimationDurationFactorImmutable());
+    qWarning() << "\tFound closest entry" << index << "-> DurationFactor" << s_animationMultipliers[index];
+    m_form.animationSpeed->setValue(index);
+    m_form.animationSpeed->setDisabled(m_settings->isAnimationDurationFactorImmutable());
 
     m_settings->findItem("Backend")->readConfig(m_settings->config());
+    m_backend = m_compositing->compositingType();
     m_settings->findItem("glCore")->readConfig(m_settings->config());
-    m_backend = m_settings->backend();
     m_glCore = m_settings->glCore();
-    if (m_backend == KWinCompositingSetting::EnumBackend::OpenGL) {
-        if (m_glCore) {
-            m_form.backend->setCurrentIndex(CompositingTypeIndex::OPENGL31_INDEX);
-        } else {
-            m_form.backend->setCurrentIndex(CompositingTypeIndex::OPENGL20_INDEX);
-        }
-    } else {
-        m_form.backend->setCurrentIndex(CompositingTypeIndex::XRENDER_INDEX);
-    }
-    m_form.backend->setDisabled(m_settings->isBackendImmutable());
 
     onBackendChanged();
 }
 
-void KWinCompositingKCM::defaults()
+void KWinCompositingSettings::defaults()
 {
     KCModule::defaults();
+    m_compositing->defaults();
+}
 
-    // unmanaged widgets
-    m_form.backend->setCurrentIndex(CompositingTypeIndex::OPENGL20_INDEX);
-    // corresponds to 1.0 seconds in s_animationMultipliers
-    m_form.animationDurationFactor->setValue(3);
+void KWinCompositingSettings::save()
+{
+    KCModule::save();
+    m_settings->save();
+    // let the older code have the last word
+    m_compositing->save();
+}
+
+KWinCompositingKCM::KWinCompositingKCM(QWidget* parent, const QVariantList& args, KWin::Compositing::EffectView::ViewType viewType)
+    : KCModule(parent, args)
+    , m_view(new KWin::Compositing::EffectView(viewType))
+{
+    QVBoxLayout *vl = new QVBoxLayout(this);
+
+    vl->addWidget(m_view.data());
+    setLayout(vl);
+    connect(m_view.data(), &KWin::Compositing::EffectView::changed, [this]{
+        emit changed(true);
+    });
+    m_view->setFocusPolicy(Qt::StrongFocus);
+}
+
+KWinCompositingKCM::~KWinCompositingKCM()
+{
 }
 
 void KWinCompositingKCM::save()
 {
-    int backend = KWinCompositingSetting::EnumBackend::OpenGL;
-    bool glCore = true;
-    const int currentType = m_form.backend->currentData().toInt();
-    switch (currentType) {
-    case CompositingTypeIndex::OPENGL31_INDEX:
-        // default already set
-        break;
-    case CompositingTypeIndex::OPENGL20_INDEX:
-        backend = KWinCompositingSetting::EnumBackend::OpenGL;
-        glCore = false;
-        break;
-    case CompositingTypeIndex::XRENDER_INDEX:
-        backend = KWinCompositingSetting::EnumBackend::XRender;
-        glCore = false;
-        break;
-    }
-    m_settings->setBackend(backend);
-    m_settings->setGlCore(glCore);
-
-    const auto animationDuration = s_animationMultipliers[m_form.animationDurationFactor->value()];
-    m_settings->setAnimationDurationFactor(animationDuration);
-    m_settings->save();
-
+    m_view->save();
     KCModule::save();
+}
 
-    // Send signal to all kwin instances
-    QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/Compositor"),
-                                                      QStringLiteral("org.kde.kwin.Compositing"),
-                                                      QStringLiteral("reinit"));
-    QDBusConnection::sessionBus().send(message);
+void KWinCompositingKCM::load()
+{
+    m_view->load();
+    KCModule::load();
+}
+
+void KWinCompositingKCM::defaults()
+{
+    m_view->defaults();
+    KCModule::defaults();
 }
 
 K_PLUGIN_FACTORY(KWinCompositingConfigFactory,
-                 registerPlugin<KWinCompositingKCM>("compositing");
+                 registerPlugin<KWinDesktopEffects>("effects");
+                 registerPlugin<KWinCompositingSettings>("compositing");
                 )
 
 #include "main.moc"

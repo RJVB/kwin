@@ -2,7 +2,7 @@
  KWin - the KDE window manager
  This file is part of the KDE project.
 
- Copyright (C) 2018 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
+ Copyright (C) 2018 Vlad Zagorodniy <vladzzag@gmail.com>
 
 This program is free software; you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -63,11 +63,6 @@ var scaleEffect = {
 
         // Don't animate combobox popups, tooltips, popup menus, etc.
         if (window.popupWindow) {
-            return false;
-        }
-
-        // Dont't animate the outline because it looks very sick.
-        if (window.outline) {
             return false;
         }
 

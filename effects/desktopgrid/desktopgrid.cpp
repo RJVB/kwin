@@ -27,6 +27,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "../presentwindows/presentwindows_proxy.h"
 #include "../effect_builtins.h"
 
+#include <math.h>
+
 #include <QAction>
 #include <QApplication>
 #include <KGlobalAccel>
@@ -36,13 +38,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <QMouseEvent>
 #include <QTimer>
 #include <QVector2D>
-#include <QMatrix4x4>
-
-#include <QQuickItem>
 #include <QQmlContext>
-#include <KWayland/Server/surface_interface.h>
+#include <QQmlEngine>
+#include <QQuickItem>
 
-#include <cmath>
+#include <KWayland/Server/surface_interface.h>
 
 namespace KWin
 {
@@ -57,7 +57,7 @@ DesktopGridEffect::DesktopGridEffect()
     , wasWindowCopy(false)
     , wasDesktopMove(false)
     , isValidMove(false)
-    , windowMove(nullptr)
+    , windowMove(NULL)
     , windowMoveDiff()
     , gridSize()
     , orientation(Qt::Horizontal)
@@ -66,7 +66,7 @@ DesktopGridEffect::DesktopGridEffect()
     , unscaledBorder()
     , scaledSize()
     , scaledOffset()
-    , m_proxy(nullptr)
+    , m_proxy(0)
     , m_activateAction(new QAction(this))
 {
     initConfig<DesktopGridConfig>();
@@ -79,22 +79,14 @@ DesktopGridEffect::DesktopGridEffect()
     shortcut = KGlobalAccel::self()->shortcut(a);
     effects->registerGlobalShortcut(Qt::CTRL + Qt::Key_F8, a);
     effects->registerTouchpadSwipeShortcut(SwipeDirection::Up, a);
-    connect(a, &QAction::triggered, this, &DesktopGridEffect::toggle);
+    connect(a, SIGNAL(triggered(bool)), this, SLOT(toggle()));
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, &DesktopGridEffect::globalShortcutChanged);
-    connect(effects, &EffectsHandler::windowAdded, this, &DesktopGridEffect::slotWindowAdded);
-    connect(effects, &EffectsHandler::windowClosed, this, &DesktopGridEffect::slotWindowClosed);
-    connect(effects, &EffectsHandler::windowDeleted, this, &DesktopGridEffect::slotWindowDeleted);
-    connect(effects, &EffectsHandler::numberDesktopsChanged, this, &DesktopGridEffect::slotNumberDesktopsChanged);
-    connect(effects, &EffectsHandler::windowFrameGeometryChanged, this, &DesktopGridEffect::slotWindowFrameGeometryChanged);
+    connect(effects, SIGNAL(windowAdded(KWin::EffectWindow*)), this, SLOT(slotWindowAdded(KWin::EffectWindow*)));
+    connect(effects, SIGNAL(windowClosed(KWin::EffectWindow*)), this, SLOT(slotWindowClosed(KWin::EffectWindow*)));
+    connect(effects, SIGNAL(windowDeleted(KWin::EffectWindow*)), this, SLOT(slotWindowDeleted(KWin::EffectWindow*)));
+    connect(effects, SIGNAL(numberDesktopsChanged(uint)), this, SLOT(slotNumberDesktopsChanged(uint)));
+    connect(effects, SIGNAL(windowGeometryShapeChanged(KWin::EffectWindow*,QRect)), this, SLOT(slotWindowGeometryShapeChanged(KWin::EffectWindow*,QRect)));
     connect(effects, &EffectsHandler::numberScreensChanged, this, &DesktopGridEffect::setup);
-
-    connect(effects, &EffectsHandler::screenAboutToLock, this, [this]() {
-        setActive(false);
-        if (keyboardGrab) {
-            effects->ungrabKeyboard();
-            keyboardGrab = false;
-        }
-    });
 
     // Load all other configuration details
     reconfigure(ReconfigureAll);
@@ -102,6 +94,9 @@ DesktopGridEffect::DesktopGridEffect()
 
 DesktopGridEffect::~DesktopGridEffect()
 {
+    foreach (DesktopButtonsView *view, m_desktopButtonsViews)
+        view->deleteLater();
+    m_desktopButtonsViews.clear();
 }
 
 void DesktopGridEffect::reconfigure(ReconfigureFlags)
@@ -178,7 +173,7 @@ void DesktopGridEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void DesktopGridEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void DesktopGridEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     if (timeline.currentValue() == 0 && !isUsingPresentWindows()) {
         effects->paintScreen(mask, region, data);
@@ -191,9 +186,19 @@ void DesktopGridEffect::paintScreen(int mask, const QRegion &region, ScreenPaint
     }
 
     // paint the add desktop button
-    for (EffectQuickScene *view : m_desktopButtons) {
-        view->rootItem()->setOpacity(timeline.currentValue());
-        effects->renderEffectQuickView(view);
+    foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
+        if (!view->effectWindow) {
+            EffectWindow *viewWindow = effects->findWindow(view->winId());
+            if (viewWindow) {
+                viewWindow->setData(WindowForceBlurRole, QVariant(true));
+                view->effectWindow = viewWindow;
+            }
+        }
+        if (view->effectWindow) {
+            WindowPaintData d(view->effectWindow);
+            d.multiplyOpacity(timeline.currentValue());
+            effects->drawWindow(view->effectWindow, PAINT_WINDOW_TRANSLUCENT, infiniteRegion(), d);
+        }
     }
 
     if (isUsingPresentWindows() && windowMove && wasWindowMove) {
@@ -299,6 +304,14 @@ void DesktopGridEffect::paintWindow(EffectWindow* w, int mask, QRegion region, W
             ((!wasWindowCopy && sourceDesktop == paintingDesktop) ||
              (sourceDesktop != highlightedDesktop && highlightedDesktop == paintingDesktop))) {
             return; // will be painted on top of all other windows
+        }
+        foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
+            if (view->effectWindow == w) {
+                if (!activated && timeline.currentValue() < 0.05) {
+                    view->hide();
+                }
+                return; // will be painted on top of all other windows
+            }
         }
 
         qreal xScale = data.xScale();
@@ -407,7 +420,7 @@ void DesktopGridEffect::slotWindowClosed(EffectWindow* w)
         return;
     if (w == windowMove) {
         effects->setElevatedWindow(windowMove, false);
-        windowMove = nullptr;
+        windowMove = NULL;
     }
     if (isUsingPresentWindows()) {
         foreach (const int i, desktopList(w)) {
@@ -422,7 +435,13 @@ void DesktopGridEffect::slotWindowClosed(EffectWindow* w)
 void DesktopGridEffect::slotWindowDeleted(EffectWindow* w)
 {
     if (w == windowMove)
-        windowMove = nullptr;
+        windowMove = 0;
+    foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
+        if (view->effectWindow && view->effectWindow == w) {
+            view->effectWindow = nullptr;
+            break;
+        }
+    }
     if (isUsingPresentWindows()) {
         for (QList<WindowMotionManager>::iterator it = m_managers.begin(),
                                                  end = m_managers.end(); it != end; ++it) {
@@ -431,7 +450,7 @@ void DesktopGridEffect::slotWindowDeleted(EffectWindow* w)
     }
 }
 
-void DesktopGridEffect::slotWindowFrameGeometryChanged(EffectWindow* w, const QRect& old)
+void DesktopGridEffect::slotWindowGeometryShapeChanged(EffectWindow* w, const QRect& old)
 {
     Q_UNUSED(old)
     if (!activated)
@@ -455,9 +474,11 @@ void DesktopGridEffect::windowInputMouseEvent(QEvent* e)
         return;
     QMouseEvent* me = static_cast< QMouseEvent* >(e);
     if (!(wasWindowMove || wasDesktopMove)) {
-        for (EffectQuickScene *view : m_desktopButtons) {
-            view->forwardMouseEvent(me);
-            if (e->isAccepted()) {
+        foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
+            if (view->geometry().contains(me->pos())) {
+                const QPoint widgetPos = view->mapFromGlobal(me->pos());
+                QMouseEvent event(me->type(), widgetPos, me->pos(), me->button(), me->buttons(), me->modifiers());
+                view->windowInputMouseEvent(&event);
                 return;
             }
         }
@@ -465,7 +486,7 @@ void DesktopGridEffect::windowInputMouseEvent(QEvent* e)
 
     if (e->type() == QEvent::MouseMove) {
         int d = posToDesktop(me->pos());
-        if (windowMove != nullptr &&
+        if (windowMove != NULL &&
                 (me->pos() - dragStartPos).manhattanLength() > QApplication::startDragDistance()) {
             // Handle window moving
             if (!wasWindowMove) { // Activate on move
@@ -493,7 +514,7 @@ void DesktopGridEffect::windowInputMouseEvent(QEvent* e)
             if (windowMove->isMovable() && !isUsingPresentWindows()) {
                 wasWindowMove = true;
                 int screen = effects->screenNumber(me->pos());
-                effects->moveWindow(windowMove, unscalePos(me->pos(), nullptr) + windowMoveDiff, true, 1.0 / scale[screen]);
+                effects->moveWindow(windowMove, unscalePos(me->pos(), NULL) + windowMoveDiff, true, 1.0 / scale[screen]);
             }
             if (wasWindowMove) {
                 if (effects->waylandDisplay() && (me->modifiers() & Qt::ControlModifier)) {
@@ -574,25 +595,25 @@ void DesktopGridEffect::windowInputMouseEvent(QEvent* e)
             dragStartPos = me->pos();
             sourceDesktop = posToDesktop(me->pos());
             bool isDesktop = (me->modifiers() & Qt::ShiftModifier);
-            EffectWindow* w = isDesktop ? nullptr : windowAt(me->pos());
-            if (w != nullptr)
+            EffectWindow* w = isDesktop ? NULL : windowAt(me->pos());
+            if (w != NULL)
                 isDesktop = w->isDesktop();
             if (isDesktop)
                 m_originalMovingDesktop = posToDesktop(me->pos());
             else
                 m_originalMovingDesktop = 0;
-            if (w != nullptr && !w->isDesktop() && (w->isMovable() || w->isMovableAcrossScreens() || isUsingPresentWindows())) {
+            if (w != NULL && !w->isDesktop() && (w->isMovable() || w->isMovableAcrossScreens() || isUsingPresentWindows())) {
                 // Prepare it for moving
-                windowMoveDiff = w->pos() - unscalePos(me->pos(), nullptr);
+                windowMoveDiff = w->pos() - unscalePos(me->pos(), NULL);
                 windowMove = w;
                 effects->setElevatedWindow(windowMove, true);
             }
-        } else if ((me->buttons() == Qt::MidButton || me->buttons() == Qt::RightButton) && windowMove == nullptr) {
+        } else if ((me->buttons() == Qt::MidButton || me->buttons() == Qt::RightButton) && windowMove == NULL) {
             EffectWindow* w = windowAt(me->pos());
             if (w && w->isDesktop()) {
                 w = nullptr;
             }
-            if (w != nullptr) {
+            if (w != NULL) {
                 const int desktop = posToDesktop(me->pos());
                 if (w->isOnAllDesktops()) {
                     effects->windowToDesktop(w, desktop);
@@ -646,7 +667,7 @@ void DesktopGridEffect::windowInputMouseEvent(QEvent* e)
                 effects->addRepaintFull();
             }
             effects->setElevatedWindow(windowMove, false);
-            windowMove = nullptr;
+            windowMove = NULL;
         }
         wasWindowMove = false;
         wasWindowCopy = false;
@@ -658,7 +679,7 @@ void DesktopGridEffect::grabbedKeyboardEvent(QKeyEvent* e)
 {
     if (timeline.currentValue() != 1)   // Block user input during animations
         return;
-    if (windowMove != nullptr)
+    if (windowMove != NULL)
         return;
     if (e->type() == QEvent::KeyPress) {
         // check for global shortcuts
@@ -794,7 +815,7 @@ QPoint DesktopGridEffect::unscalePos(const QPoint& pos, int* desktop) const
     int gy = qBound(0, int(scaledY), gridSize.height() - 1);
     scaledX -= gx;
     scaledY -= gy;
-    if (desktop != nullptr) {
+    if (desktop != NULL) {
         if (orientation == Qt::Horizontal)
             *desktop = gy * gridSize.width() + gx + 1;
         else
@@ -850,7 +871,7 @@ EffectWindow* DesktopGridEffect::windowAt(QPoint pos) const
     int desktop;
     pos = unscalePos(pos, &desktop);
     if (desktop > effects->numberOfDesktops())
-        return nullptr;
+        return NULL;
     if (isUsingPresentWindows()) {
         const int screen = effects->screenNumber(pos);
         EffectWindow *w =
@@ -867,7 +888,7 @@ EffectWindow* DesktopGridEffect::windowAt(QPoint pos) const
                 return w;
         }
     }
-    return nullptr;
+    return NULL;
 }
 
 void DesktopGridEffect::setCurrentDesktop(int desktop)
@@ -1031,7 +1052,7 @@ void DesktopGridEffect::setActive(bool active)
             [this] {
                 if (activated)
                     return;
-                for (EffectQuickScene *view : m_desktopButtons) {
+                foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
                     view->hide();
                 }
             }
@@ -1096,46 +1117,33 @@ void DesktopGridEffect::setup()
             }
         }
     }
+    bool enableAdd = effects->numberOfDesktops() < 20;
+    bool enableRemove = effects->numberOfDesktops() > 1;
 
-    auto it = m_desktopButtons.begin();
+    QVector<DesktopButtonsView*>::iterator it = m_desktopButtonsViews.begin();
     const int n = DesktopGridConfig::showAddRemove() ? effects->numScreens() : 0;
     for (int i = 0; i < n; ++i) {
-        EffectQuickScene *view;
-        QSize size;
-        if (it == m_desktopButtons.end()) {
-            view = new EffectQuickScene(this);
-
-            connect(view, &EffectQuickView::repaintNeeded, this, []() {
-                effects->addRepaintFull();
-            });
-
-            view->rootContext()->setContextProperty("effects", effects);
-            view->setSource(QUrl(QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kwin/effects/desktopgrid/main.qml"))));
-
-            QQuickItem *rootItem = view->rootItem();
-            if (!rootItem) {
-                delete view;
-                continue;
-            }
-
-            m_desktopButtons.append(view);
-            it = m_desktopButtons.end(); // changed through insert!
-
-            size = QSize(rootItem->implicitWidth(), rootItem->implicitHeight());
+        DesktopButtonsView *view;
+        if (it == m_desktopButtonsViews.end()) {
+            view = new DesktopButtonsView();
+            m_desktopButtonsViews.append(view);
+            it = m_desktopButtonsViews.end(); // changed through insert!
+            connect(view, SIGNAL(addDesktop()), SLOT(slotAddDesktop()));
+            connect(view, SIGNAL(removeDesktop()), SLOT(slotRemoveDesktop()));
         } else {
             view = *it;
             ++it;
-            size = view->size();
         }
+        view->setAddDesktopEnabled(enableAdd);
+        view->setRemoveDesktopEnabled(enableRemove);
         const QRect screenRect = effects->clientArea(FullScreenArea, i, 1);
         view->show(); // pseudo show must happen before geometry changes
-        const QPoint position(screenRect.right() - border/3 - size.width(),
-                              screenRect.bottom() - border/3 - size.height());
-        view->setGeometry(QRect(position, size));
+        view->setPosition(screenRect.right() - border/3 - view->width(),
+                          screenRect.bottom() - border/3 - view->height());
     }
-    while (it != m_desktopButtons.end()) {
+    while (it != m_desktopButtonsViews.end()) {
         (*it)->deleteLater();
-        it = m_desktopButtons.erase(it);
+        it = m_desktopButtonsViews.erase(it);
     }
 }
 
@@ -1207,13 +1215,13 @@ void DesktopGridEffect::finish()
         effects->ungrabKeyboard();
     keyboardGrab = false;
     effects->stopMouseInterception(this);
-    effects->setActiveFullScreenEffect(nullptr);
+    effects->setActiveFullScreenEffect(0);
     if (isUsingPresentWindows()) {
         while (!m_managers.isEmpty()) {
             m_managers.first().unmanageAll();
             m_managers.removeFirst();
         }
-        m_proxy = nullptr;
+        m_proxy = 0;
     }
 }
 
@@ -1240,7 +1248,7 @@ bool DesktopGridEffect::isMotionManagerMovingWindows() const
 
 bool DesktopGridEffect::isUsingPresentWindows() const
 {
-    return (m_proxy != nullptr);
+    return (m_proxy != NULL);
 }
 
 // transforms the geometry of the moved window to a geometry on the desktop
@@ -1281,6 +1289,12 @@ void DesktopGridEffect::slotNumberDesktopsChanged(uint old)
     if (!activated)
         return;
     const uint desktop = effects->numberOfDesktops();
+    bool enableAdd = desktop < 20;
+    bool enableRemove = desktop > 1;
+    foreach (DesktopButtonsView *view, m_desktopButtonsViews) {
+        view->setAddDesktopEnabled(enableAdd);
+        view->setRemoveDesktopEnabled(enableRemove);
+    }
     if (old < desktop)
         desktopsAdded(old);
     else
@@ -1414,11 +1428,86 @@ bool DesktopGridEffect::isRelevantWithPresentWindows(EffectWindow *w) const
         return false;
     }
 
+    if (!w->isCurrentTab()) {
+        return false;
+    }
+
     if (!w->isOnCurrentActivity()) {
         return false;
     }
 
     return true;
+}
+
+/************************************************
+* DesktopButtonView
+************************************************/
+DesktopButtonsView::DesktopButtonsView(QWindow *parent)
+    : QQuickView(parent)
+    , effectWindow(nullptr)
+    , m_visible(false)
+    , m_posIsValid(false)
+{
+    setFlags(Qt::X11BypassWindowManagerHint | Qt::FramelessWindowHint);
+    setColor(Qt::transparent);
+
+    rootContext()->setContextProperty(QStringLiteral("add"), QVariant(true));
+    rootContext()->setContextProperty(QStringLiteral("remove"), QVariant(true));
+    setSource(QUrl(QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("kwin/effects/desktopgrid/main.qml"))));
+    if (QObject *item = rootObject()->findChild<QObject*>(QStringLiteral("addButton"))) {
+        connect(item, SIGNAL(clicked()), SIGNAL(addDesktop()));
+    }
+    if (QObject *item = rootObject()->findChild<QObject*>(QStringLiteral("removeButton"))) {
+        connect(item, SIGNAL(clicked()), SIGNAL(removeDesktop()));
+    }
+}
+
+void DesktopButtonsView::windowInputMouseEvent(QMouseEvent *e)
+{
+    if (e->type() == QEvent::MouseMove) {
+        mouseMoveEvent(e);
+    } else if (e->type() == QEvent::MouseButtonPress) {
+        mousePressEvent(e);
+    } else if (e->type() == QEvent::MouseButtonDblClick) {
+        mouseDoubleClickEvent(e);
+    } else if (e->type() == QEvent::MouseButtonRelease) {
+        mouseReleaseEvent(e);
+    }
+}
+
+void DesktopButtonsView::setAddDesktopEnabled(bool enable)
+{
+    rootContext()->setContextProperty(QStringLiteral("add"), QVariant(enable));
+}
+
+void DesktopButtonsView::setRemoveDesktopEnabled(bool enable)
+{
+    rootContext()->setContextProperty(QStringLiteral("remove"), QVariant(enable));
+}
+
+bool DesktopButtonsView::isVisible() const
+{
+    return m_visible;
+}
+
+void DesktopButtonsView::show()
+{
+    if (!m_visible && m_posIsValid) {
+        setPosition(m_pos);
+        m_posIsValid = false;
+    }
+    m_visible = true;
+    QQuickView::show();
+}
+
+void DesktopButtonsView::hide()
+{
+    if (!m_posIsValid) {
+        m_pos = position();
+        m_posIsValid = true;
+        setPosition(-width(), -height());
+    }
+    m_visible = false;
 }
 
 } // namespace

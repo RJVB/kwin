@@ -42,13 +42,13 @@ class TrackMouseEffectConfig : public KCModule
 {
     Q_OBJECT
 public:
-    explicit TrackMouseEffectConfig(QWidget* parent = nullptr, const QVariantList& args = QVariantList());
-    ~TrackMouseEffectConfig() override;
+    explicit TrackMouseEffectConfig(QWidget* parent = 0, const QVariantList& args = QVariantList());
+    ~TrackMouseEffectConfig();
 
 public Q_SLOTS:
-    void save() override;
-    void load() override;
-    void defaults() override;
+    virtual void save();
+    virtual void load();
+    virtual void defaults();
 private Q_SLOTS:
     void shortcutChanged(const QKeySequence &seq);
 private:

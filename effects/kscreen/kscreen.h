@@ -31,15 +31,15 @@ class KscreenEffect : public Effect
 
 public:
     KscreenEffect();
-    ~KscreenEffect() override;
+    virtual ~KscreenEffect();
 
-    void prePaintScreen(ScreenPrePaintData &data, int time) override;
-    void postPaintScreen() override;
-    void prePaintWindow(EffectWindow *w, WindowPrePaintData &data, int time) override;
-    void paintWindow(EffectWindow *w, int mask, QRegion region, WindowPaintData &data) override;
+    virtual void prePaintScreen(ScreenPrePaintData &data, int time);
+    virtual void postPaintScreen();
+    virtual void prePaintWindow(EffectWindow *w, WindowPrePaintData &data, int time);
+    virtual void paintWindow(EffectWindow *w, int mask, QRegion region, WindowPaintData &data);
 
-    void reconfigure(ReconfigureFlags flags) override;
-    bool isActive() const override;
+    void reconfigure(ReconfigureFlags flags);
+    virtual bool isActive() const;
 
     int requestedEffectChainPosition() const override {
         return 99;

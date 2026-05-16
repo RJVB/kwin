@@ -32,8 +32,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <KAboutData>
 #include <KPluginFactory>
 
-#include <kconfigwidgets_version.h>
-
 K_PLUGIN_FACTORY_WITH_JSON(WindowGeometryEffectConfigFactory,
                            "windowgeometry_config.json",
                            registerPlugin<KWin::WindowGeometryConfig>();)
@@ -64,11 +62,7 @@ WindowGeometryConfig::WindowGeometryConfig(QWidget* parent, const QVariantList& 
     KGlobalAccel::self()->setShortcut(a, QList<QKeySequence>() << Qt::CTRL + Qt::SHIFT + Qt::Key_F11);
     myUi->shortcuts->addCollection(myActionCollection);
 
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 64, 0)
-    connect(myUi->shortcuts, &KShortcutsEditor::keyChange, this, &WindowGeometryConfig::markAsChanged);
-#else
     connect(myUi->shortcuts,    SIGNAL(keyChange()), this, SLOT(changed()));
-#endif
 
     addConfig(WindowGeometryConfiguration::self(), myUi);
 

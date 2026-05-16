@@ -33,14 +33,14 @@ class WindowGeometry : public Effect
     Q_PROPERTY(bool handlesResizes READ isHandlesResizes)
 public:
     WindowGeometry();
-    ~WindowGeometry() override;
+    ~WindowGeometry();
 
-    inline bool provides(Effect::Feature ef) override {
+    inline bool provides(Effect::Feature ef) {
         return ef == Effect::GeometryTip;
     }
-    void reconfigure(ReconfigureFlags) override;
-    void paintScreen(int mask, const QRegion &region, ScreenPaintData &data) override;
-    bool isActive() const override;
+    void reconfigure(ReconfigureFlags);
+    void paintScreen(int mask, QRegion region, ScreenPaintData &data);
+    virtual bool isActive() const;
 
     int requestedEffectChainPosition() const override {
         return 90;

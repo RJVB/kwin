@@ -45,7 +45,7 @@ FlipSwitchEffect::FlipSwitchEffect()
     , m_stop(false)
     , m_animation(false)
     , m_hasKeyboardGrab(false)
-    , m_captionFrame(nullptr)
+    , m_captionFrame(NULL)
 {
     initConfig<FlipSwitchConfig>();
     reconfigure(ReconfigureAll);
@@ -60,25 +60,21 @@ FlipSwitchEffect::FlipSwitchEffect()
     KGlobalAccel::self()->setShortcut(flipSwitchCurrentAction, QList<QKeySequence>());
     m_shortcutCurrent = KGlobalAccel::self()->shortcut(flipSwitchCurrentAction);
     effects->registerGlobalShortcut(QKeySequence(), flipSwitchCurrentAction);
-    connect(flipSwitchCurrentAction, &QAction::triggered, this, &FlipSwitchEffect::toggleActiveCurrent);
+    connect(flipSwitchCurrentAction, SIGNAL(triggered(bool)), this, SLOT(toggleActiveCurrent()));
     QAction* flipSwitchAllAction = new QAction(this);
     flipSwitchAllAction->setObjectName(QStringLiteral("FlipSwitchAll"));
     flipSwitchAllAction->setText(i18n("Toggle Flip Switch (All desktops)"));
     KGlobalAccel::self()->setShortcut(flipSwitchAllAction, QList<QKeySequence>());
     effects->registerGlobalShortcut(QKeySequence(), flipSwitchAllAction);
     m_shortcutAll = KGlobalAccel::self()->shortcut(flipSwitchAllAction);
-    connect(flipSwitchAllAction, &QAction::triggered, this, &FlipSwitchEffect::toggleActiveAllDesktops);
+    connect(flipSwitchAllAction, SIGNAL(triggered(bool)), this, SLOT(toggleActiveAllDesktops()));
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this, &FlipSwitchEffect::globalShortcutChanged);
-    connect(effects, &EffectsHandler::windowAdded, this, &FlipSwitchEffect::slotWindowAdded);
-    connect(effects, &EffectsHandler::windowClosed, this, &FlipSwitchEffect::slotWindowClosed);
-    connect(effects, &EffectsHandler::tabBoxAdded, this, &FlipSwitchEffect::slotTabBoxAdded);
-    connect(effects, &EffectsHandler::tabBoxClosed, this, &FlipSwitchEffect::slotTabBoxClosed);
-    connect(effects, &EffectsHandler::tabBoxUpdated, this, &FlipSwitchEffect::slotTabBoxUpdated);
-    connect(effects, &EffectsHandler::tabBoxKeyEvent, this, &FlipSwitchEffect::slotTabBoxKeyEvent);
-    connect(effects, &EffectsHandler::screenAboutToLock, this, [this]() {
-        setActive(false, AllDesktopsMode);
-        setActive(false, CurrentDesktopMode);
-    });
+    connect(effects, SIGNAL(windowAdded(KWin::EffectWindow*)), this, SLOT(slotWindowAdded(KWin::EffectWindow*)));
+    connect(effects, SIGNAL(windowClosed(KWin::EffectWindow*)), this, SLOT(slotWindowClosed(KWin::EffectWindow*)));
+    connect(effects, SIGNAL(tabBoxAdded(int)), this, SLOT(slotTabBoxAdded(int)));
+    connect(effects, SIGNAL(tabBoxClosed()), this, SLOT(slotTabBoxClosed()));
+    connect(effects, SIGNAL(tabBoxUpdated()), this, SLOT(slotTabBoxUpdated()));
+    connect(effects, SIGNAL(tabBoxKeyEvent(QKeyEvent*)), this, SLOT(slotTabBoxKeyEvent(QKeyEvent*)));
 }
 
 FlipSwitchEffect::~FlipSwitchEffect()
@@ -120,7 +116,7 @@ void FlipSwitchEffect::prePaintScreen(ScreenPrePaintData& data, int time)
     effects->prePaintScreen(data, time);
 }
 
-void FlipSwitchEffect::paintScreen(int mask, const QRegion &region, ScreenPaintData& data)
+void FlipSwitchEffect::paintScreen(int mask, QRegion region, ScreenPaintData& data)
 {
     effects->paintScreen(mask, region, data);
     if (m_active) {
@@ -153,7 +149,7 @@ void FlipSwitchEffect::paintScreen(int mask, const QRegion &region, ScreenPaintD
                     index = index % tempList.count();
             }
             tabIndex = index;
-            EffectWindow* w = nullptr;
+            EffectWindow* w = NULL;
             if (!m_scheduledDirections.isEmpty() && m_scheduledDirections.head() == DirectionBackward) {
                 index--;
                 if (index < 0)
@@ -180,7 +176,7 @@ void FlipSwitchEffect::paintScreen(int mask, const QRegion &region, ScreenPaintD
                     index = 0;
             }
             tabIndex = index;
-            EffectWindow* w = nullptr;
+            EffectWindow* w = NULL;
             if (!m_scheduledDirections.isEmpty() && m_scheduledDirections.head() == DirectionBackward) {
                 index++;
                 if (index >= tempList.count())
@@ -331,7 +327,7 @@ void FlipSwitchEffect::postPaintScreen()
             m_stop = false;
             m_active = false;
             m_captionFrame->free();
-            effects->setActiveFullScreenEffect(nullptr);
+            effects->setActiveFullScreenEffect(0);
             effects->addRepaintFull();
             qDeleteAll(m_windows);
             m_windows.clear();
@@ -370,6 +366,8 @@ void FlipSwitchEffect::prePaintWindow(EffectWindow* w, WindowPrePaintData& data,
                 w->enablePainting(EffectWindow::PAINT_DISABLED_BY_DESKTOP);
             if (w->isMinimized())
                 w->enablePainting(EffectWindow::PAINT_DISABLED_BY_MINIMIZE);
+            if (!w->isCurrentTab())
+                w->enablePainting(EffectWindow::PAINT_DISABLED_BY_TAB_GROUP);
         } else {
             if ((m_start || m_stop) && !w->isDesktop() && w->isOnCurrentDesktop())
                 data.setTranslucent();
@@ -437,7 +435,7 @@ void FlipSwitchEffect::slotTabBoxUpdated()
         if (!effects->currentTabBoxWindowList().isEmpty()) {
             // determine the switch direction
             if (m_selectedWindow != effects->currentTabBoxWindow()) {
-                if (m_selectedWindow != nullptr) {
+                if (m_selectedWindow != NULL) {
                     int old_index = effects->currentTabBoxWindowList().indexOf(m_selectedWindow);
                     int new_index = effects->currentTabBoxWindowList().indexOf(effects->currentTabBoxWindow());
                     SwitchingDirection new_direction;
@@ -485,7 +483,7 @@ void FlipSwitchEffect::slotWindowAdded(EffectWindow* w)
 void FlipSwitchEffect::slotWindowClosed(EffectWindow* w)
 {
     if (m_selectedWindow == w)
-        m_selectedWindow = nullptr;
+        m_selectedWindow = 0;
     if (m_active) {
         QHash< const EffectWindow*, ItemInfo* >::iterator it = m_windows.find(w);
         if (it != m_windows.end()) {
@@ -805,7 +803,7 @@ void FlipSwitchEffect::selectNextOrPreviousWindow(bool forward)
 //*************************************************************
 // Keyboard handling
 //*************************************************************
-void FlipSwitchEffect::globalShortcutChanged(QAction *action, const QKeySequence &shortcut)
+void FlipSwitchEffect::globalShortcutChanged(QAction *action, QKeySequence shortcut)
 {
     if (action->objectName() == QStringLiteral("FlipSwitchAll")) {
         m_shortcutAll.clear();

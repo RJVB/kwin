@@ -33,9 +33,6 @@
 
 #include "mouse.h"
 #include "windows.h"
-#include "kwinoptions_settings.h"
-
-#include <kconfigwidgets_version.h>>
 
 K_PLUGIN_FACTORY_DECLARATION(KWinOptionsFactory)
 
@@ -44,7 +41,7 @@ class KFocusConfigStandalone : public KFocusConfig
     Q_OBJECT
 public:
     KFocusConfigStandalone(QWidget* parent, const QVariantList &)
-        : KFocusConfig(true, new KWinOptionsSettings(this), parent)
+        : KFocusConfig(true, new KConfig("kwinrc"), parent)
     {}
 };
 
@@ -53,7 +50,7 @@ class KMovingConfigStandalone : public KMovingConfig
     Q_OBJECT
 public:
     KMovingConfigStandalone(QWidget* parent, const QVariantList &)
-        : KMovingConfig(true, new KWinOptionsSettings(this), parent)
+        : KMovingConfig(true, new KConfig("kwinrc"), parent)
     {}
 };
 
@@ -62,65 +59,44 @@ class KAdvancedConfigStandalone : public KAdvancedConfig
     Q_OBJECT
 public:
     KAdvancedConfigStandalone(QWidget* parent, const QVariantList &)
-        : KAdvancedConfig(true, new KWinOptionsSettings(this), parent)
+        : KAdvancedConfig(true, new KConfig("kwinrc"), parent)
     {}
 };
 
 KWinOptions::KWinOptions(QWidget *parent, const QVariantList &)
     : KCModule(parent)
 {
-    mSettings = new KWinOptionsSettings(this);
+    mConfig = new KConfig("kwinrc");
 
     QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setMargin(0);
     tab = new QTabWidget(this);
     layout->addWidget(tab);
 
-    mFocus = new KFocusConfig(false, mSettings, this);
+    mFocus = new KFocusConfig(false, mConfig, this);
     mFocus->setObjectName(QLatin1String("KWin Focus Config"));
     tab->addTab(mFocus, i18n("&Focus"));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mFocus, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-    connect(mFocus, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    connect(mFocus, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
-    // Need to relay unmanagedWidgetDefaultState and unmanagedWidgetChangeState to wrapping KCModule
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mFocus, &KFocusConfig::unmanagedWidgetDefaulted, this, &KWinOptions::unmanagedWidgetDefaultState);
-#endif
-    connect(mFocus, &KFocusConfig::unmanagedWidgetStateChanged, this, &KWinOptions::unmanagedWidgetChangeState);
-
-    mTitleBarActions = new KTitleBarActionsConfig(false, mSettings, this);
+    mTitleBarActions = new KTitleBarActionsConfig(false, mConfig, this);
     mTitleBarActions->setObjectName(QLatin1String("KWin TitleBar Actions"));
-    tab->addTab(mTitleBarActions, i18n("Titlebar A&ctions"));
-    connect(mTitleBarActions, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mTitleBarActions, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    tab->addTab(mTitleBarActions, i18n("&Titlebar Actions"));
+    connect(mTitleBarActions, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
-    mWindowActions = new KWindowActionsConfig(false, mSettings, this);
+    mWindowActions = new KWindowActionsConfig(false, mConfig, this);
     mWindowActions->setObjectName(QLatin1String("KWin Window Actions"));
-    tab->addTab(mWindowActions, i18n("W&indow Actions"));
-    connect(mWindowActions, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mWindowActions, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    tab->addTab(mWindowActions, i18n("Window Actio&ns"));
+    connect(mWindowActions, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
-    mMoving = new KMovingConfig(false, mSettings, this);
+    mMoving = new KMovingConfig(false, mConfig, this);
     mMoving->setObjectName(QLatin1String("KWin Moving"));
-    tab->addTab(mMoving, i18n("Mo&vement"));
-    connect(mMoving, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mMoving, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    tab->addTab(mMoving, i18n("&Moving"));
+    connect(mMoving, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
-    mAdvanced = new KAdvancedConfig(false, mSettings, this);
+    mAdvanced = new KAdvancedConfig(false, mConfig, this);
     mAdvanced->setObjectName(QLatin1String("KWin Advanced"));
-    tab->addTab(mAdvanced, i18n("Adva&nced"));
-    connect(mAdvanced, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mAdvanced, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    tab->addTab(mAdvanced, i18n("Ad&vanced"));
+    connect(mAdvanced, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
     KAboutData *about =
         new KAboutData(QStringLiteral("kcmkwinoptions"), i18n("Window Behavior Configuration Module"),
@@ -139,16 +115,22 @@ KWinOptions::KWinOptions(QWidget *parent, const QVariantList &)
     setAboutData(about);
 }
 
+KWinOptions::~KWinOptions()
+{
+    delete mConfig;
+}
+
 void KWinOptions::load()
 {
+    mConfig->reparseConfiguration();
+    mFocus->load();
     mTitleBarActions->load();
     mWindowActions->load();
     mMoving->load();
     mAdvanced->load();
-    // mFocus is last because it may send unmanagedWidgetStateChanged
-    // that need to have the final word
-    mFocus->load();
+    emit KCModule::changed(false);
 }
+
 
 void KWinOptions::save()
 {
@@ -159,23 +141,24 @@ void KWinOptions::save()
     mAdvanced->save();
 
     emit KCModule::changed(false);
-
+    // Send signal to kwin
+    mConfig->sync();
     // Send signal to all kwin instances
     QDBusMessage message =
         QDBusMessage::createSignal("/KWin", "org.kde.KWin", "reloadConfig");
     QDBusConnection::sessionBus().send(message);
+
+
 }
 
 
 void KWinOptions::defaults()
 {
+    mFocus->defaults();
     mTitleBarActions->defaults();
     mWindowActions->defaults();
     mMoving->defaults();
     mAdvanced->defaults();
-    // mFocus is last because it may send unmanagedWidgetDefaulted
-    // that need to have the final word
-    mFocus->defaults();
 }
 
 QString KWinOptions::quickHelp() const
@@ -188,38 +171,44 @@ QString KWinOptions::quickHelp() const
                 " for how to customize window behavior.</p>");
 }
 
+void KWinOptions::moduleChanged(bool state)
+{
+    emit KCModule::changed(state);
+}
+
 KActionsOptions::KActionsOptions(QWidget *parent, const QVariantList &)
     : KCModule(parent)
 {
-    mSettings = new KWinOptionsSettings(this);
+    mConfig = new KConfig("kwinrc");
 
     QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setMargin(0);
     tab = new QTabWidget(this);
     layout->addWidget(tab);
 
-    mTitleBarActions = new KTitleBarActionsConfig(false, mSettings, this);
+    mTitleBarActions = new KTitleBarActionsConfig(false, mConfig, this);
     mTitleBarActions->setObjectName(QLatin1String("KWin TitleBar Actions"));
     tab->addTab(mTitleBarActions, i18n("&Titlebar Actions"));
-    connect(mTitleBarActions, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mTitleBarActions, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    connect(mTitleBarActions, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
 
-    mWindowActions = new KWindowActionsConfig(false, mSettings, this);
+    mWindowActions = new KWindowActionsConfig(false, mConfig, this);
     mWindowActions->setObjectName(QLatin1String("KWin Window Actions"));
     tab->addTab(mWindowActions, i18n("Window Actio&ns"));
-    connect(mWindowActions, qOverload<bool>(&KCModule::changed), this, qOverload<bool>(&KCModule::changed));
-#if KCONFIGWIDGETS_VERSION >= QT_VERSION_CHECK(5, 65, 0)
-    connect(mWindowActions, qOverload<bool>(&KCModule::defaulted), this, qOverload<bool>(&KCModule::defaulted));
-#endif
+    connect(mWindowActions, SIGNAL(changed(bool)), this, SLOT(moduleChanged(bool)));
+}
+
+KActionsOptions::~KActionsOptions()
+{
+    delete mConfig;
 }
 
 void KActionsOptions::load()
 {
     mTitleBarActions->load();
     mWindowActions->load();
+    emit KCModule::changed(false);
 }
+
 
 void KActionsOptions::save()
 {
@@ -227,11 +216,15 @@ void KActionsOptions::save()
     mWindowActions->save();
 
     emit KCModule::changed(false);
+    // Send signal to kwin
+    mConfig->sync();
     // Send signal to all kwin instances
     QDBusMessage message =
         QDBusMessage::createSignal("/KWin", "org.kde.KWin", "reloadConfig");
     QDBusConnection::sessionBus().send(message);
+
 }
+
 
 void KActionsOptions::defaults()
 {
@@ -253,3 +246,4 @@ K_PLUGIN_FACTORY_DEFINITION(KWinOptionsFactory,
                            )
 
 #include "main.moc"
+#include "moc_main.cpp"

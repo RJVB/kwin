@@ -4,7 +4,7 @@
  * Copyright (c) 2001 Waldo Bastian <bastian@kde.org>
  *
  * Requires the Qt widget libraries, available at no cost at
- * https://www.qt.io/
+ * http://www.troll.no/
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -28,7 +28,7 @@
 #include <QTabWidget>
 #include <kcmodule.h>
 
-class KWinOptionsSettings;
+class KConfig;
 class KFocusConfig;
 class KTitleBarActionsConfig;
 class KWindowActionsConfig;
@@ -42,11 +42,18 @@ class KWinOptions : public KCModule
 public:
 
     KWinOptions(QWidget *parent, const QVariantList &args);
+    virtual ~KWinOptions();
 
-    void load() override;
-    void save() override;
-    void defaults() override;
-    QString quickHelp() const override;
+    void load();
+    void save();
+    void defaults();
+    QString quickHelp() const;
+
+
+protected Q_SLOTS:
+
+    void moduleChanged(bool state);
+
 
 private:
 
@@ -58,7 +65,7 @@ private:
     KMovingConfig *mMoving;
     KAdvancedConfig *mAdvanced;
 
-    KWinOptionsSettings *mSettings;
+    KConfig *mConfig;
 };
 
 class KActionsOptions : public KCModule
@@ -68,14 +75,16 @@ class KActionsOptions : public KCModule
 public:
 
     KActionsOptions(QWidget *parent, const QVariantList &args);
+    virtual ~KActionsOptions();
 
-    void load() override;
-    void save() override;
-    void defaults() override;
+    void load();
+    void save();
+    void defaults();
 
 protected Q_SLOTS:
 
     void moduleChanged(bool state);
+
 
 private:
 
@@ -84,7 +93,7 @@ private:
     KTitleBarActionsConfig *mTitleBarActions;
     KWindowActionsConfig *mWindowActions;
 
-    KWinOptionsSettings *mSettings;
+    KConfig *mConfig;
 };
 
 #endif

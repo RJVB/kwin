@@ -9,6 +9,10 @@ KWin is an easy to use, but flexible, composited Window Manager for Xorg windowi
  * a minimalistic window manager
  * designed for use without compositing or for X11 network transparency, though both are possible.
 
+## This branch...
+contains a patched version of (currently) the upstream v5.18.5 version, made to build against Qt 5.9.8 and the KF5 frameworks v5.60.0 (but KConfig and KWindowSystem 5.78.0 and Kirigami2 5.56.0), themselves patched to work with Qt 5.9 too.
+The frameworks, Qt 5.9 and other dependencies can be installed via my MacStrop and LinuxPorts trees for my Linux version of MacPorts; these are all available from repositories on GitHub.
+
 # Contacting KWin development team
 
  * mailing list: [kwin@kde.org](https://mail.kde.org/mailman/listinfo/kwin)

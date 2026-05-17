@@ -18,11 +18,11 @@
 */
 
 import QtQuick 2.5
-import QtQuick.Controls 2.5 as QQC2
+import QtQuick.Controls 2.2 as QQC2
 import QtQuick.Layouts 1.1
 
 import org.kde.kcm 1.2
-import org.kde.kirigami 2.10 as Kirigami
+import org.kde.kirigami 2.7 as Kirigami
 import org.kde.plasma.core 2.1 as PlasmaCore
 
 ScrollViewKCM {
@@ -126,9 +126,20 @@ ScrollViewKCM {
         model: kcm.desktopsModel.ready ? kcm.desktopsModel : null
 
         section.property: "DesktopRow"
-        section.delegate: Kirigami.ListSectionHeader {
+        section.delegate: Kirigami.AbstractListItem {
             width: desktopsList.width
-            label: i18n("Row %1", section)
+
+            backgroundColor: Kirigami.Theme.backgroundColor
+
+            hoverEnabled: false
+            supportsMouseEvents: false
+
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.colorSet: Kirigami.Theme.Window
+
+            QQC2.Label {
+                text: i18n("Row %1", section)
+            }
         }
 
         delegate: Kirigami.DelegateRecycler {
@@ -142,7 +153,6 @@ ScrollViewKCM {
         RowLayout {
             QQC2.Button {
                 text: i18nc("@action:button", "Add")
-                icon.name: "list-add"
 
                 onClicked: kcm.desktopsModel.createDesktop(i18n("New Desktop"))
             }
@@ -206,7 +216,6 @@ ScrollViewKCM {
                 QQC2.Button {
                     enabled: animationEnabled.checked && kcm.animationsModel.currentConfigurable
 
-                    icon.name: "configure"
 
                     onClicked: kcm.configureAnimation()
                 }
@@ -214,7 +223,6 @@ ScrollViewKCM {
                 QQC2.Button {
                     enabled: animationEnabled.checked
 
-                    icon.name: "dialog-information"
 
                     onClicked: kcm.showAboutAnimation()
                 }
